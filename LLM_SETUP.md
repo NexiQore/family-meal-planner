@@ -25,11 +25,32 @@ LLM_MOCK_MODE=true
 
 ### OpenAI Configuration
 
+**Option 1: Chat Completions API (Standard)**
 ```bash
 LLM_PROVIDER=openai
 OPENAI_API_KEY=your-openai-api-key-here
 OPENAI_MODEL=gpt-4o-mini  # Optional, defaults to gpt-4o-mini
+OPENAI_USE_ASSISTANTS=false  # Optional, defaults to false
 ```
+
+**Option 2: Assistant API (Recommended for complex workflows)**
+```bash
+LLM_PROVIDER=openai
+OPENAI_API_KEY=your-openai-api-key-here
+OPENAI_ASSISTANT_ID=asst_xxxxxxxxxxxxx  # Required for Assistant API
+OPENAI_USE_ASSISTANTS=true  # Enable Assistant API
+```
+
+**Creating an OpenAI Assistant:**
+1. Visit https://platform.openai.com/assistants
+2. Click "Create" to create a new assistant
+3. Configure the assistant:
+   - Name: "Family Meal Planner Assistant"
+   - Instructions: "You are a helpful assistant for meal planning..."
+   - Model: Choose GPT-4 or GPT-3.5
+   - Tools: Enable Code Interpreter or Function Calling if needed
+4. Copy the Assistant ID (starts with `asst_`)
+5. Add it to your `.env` file as `OPENAI_ASSISTANT_ID`
 
 ### Anthropic Configuration
 
