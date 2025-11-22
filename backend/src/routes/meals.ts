@@ -41,11 +41,12 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
         // Filter week plans that overlap with the requested date range
         const relevantWeekPlanIds = weekPlans
             .filter((wp) => {
+                // weekStartDate is a Date object from Prisma
                 const weekStart = new Date(wp.weekStartDate);
-                weekStart.setHours(0, 0, 0, 0);
+                weekStart.setUTCHours(0, 0, 0, 0);
                 const weekEnd = new Date(weekStart);
-                weekEnd.setDate(weekEnd.getDate() + 6);
-                weekEnd.setHours(23, 59, 59, 999);
+                weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+                weekEnd.setUTCHours(23, 59, 59, 999);
                 // Check if week overlaps with requested range
                 const overlaps = weekStart <= end && weekEnd >= start;
                 console.log(`[GET /planned] Week plan ${wp.id}: ${weekStart.toISOString()} - ${weekEnd.toISOString()}, overlaps=${overlaps}`);
@@ -110,20 +111,24 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
         const transformedMeals = plannedMeals
             .map((meal) => {
                 try {
+                    // weekStartDate is a Date object from Prisma
                     const weekStart = new Date(meal.weekPlan.weekStartDate);
-                    weekStart.setHours(0, 0, 0, 0);
+                    weekStart.setUTCHours(0, 0, 0, 0);
                     
                     // Calculate meal date: weekStart + dayOfWeek (0 = Monday, 6 = Sunday)
                     const mealDate = new Date(weekStart);
-                    mealDate.setDate(weekStart.getDate() + meal.dayOfWeek);
-                    mealDate.setHours(0, 0, 0, 0);
+                    mealDate.setUTCDate(weekStart.getUTCDate() + meal.dayOfWeek);
+                    mealDate.setUTCHours(0, 0, 0, 0);
 
                     const mealDateStr = mealDate.toISOString().split('T')[0];
-                    const mealDateObj = new Date(mealDateStr);
-                    mealDateObj.setHours(0, 0, 0, 0);
+                    const mealDateObj = new Date(mealDateStr + 'T00:00:00.000Z');
+                    mealDateObj.setUTCHours(0, 0, 0, 0);
 
-                    // Filter by date range
-                    if (mealDateObj < start || mealDateObj > end) {
+                    // Filter by date range (compare as UTC dates)
+                    const startUTC = new Date(start.toISOString().split('T')[0] + 'T00:00:00.000Z');
+                    const endUTC = new Date(end.toISOString().split('T')[0] + 'T23:59:59.999Z');
+                    
+                    if (mealDateObj < startUTC || mealDateObj > endUTC) {
                         return null;
                     }
 
