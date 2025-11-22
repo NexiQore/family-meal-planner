@@ -21,15 +21,15 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
 
         let start: Date;
         let end: Date;
-        
+
         try {
             start = new Date(startDate);
             end = new Date(endDate);
-            
+
             // Normalize dates to start of day
             start.setHours(0, 0, 0, 0);
             end.setHours(23, 59, 59, 999);
-            
+
             if (isNaN(start.getTime()) || isNaN(end.getTime())) {
                 throw new Error(`Invalid date format: startDate=${startDate}, endDate=${endDate}`);
             }
@@ -91,44 +91,44 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
         let plannedMeals;
         try {
             plannedMeals = await prisma.plannedMeal.findMany({
-            where: {
-                weekPlanId: {
-                    in: relevantWeekPlanIds,
-                },
-            },
-            include: {
-                mainDish: {
-                    select: {
-                        id: true,
-                        title: true,
-                        description: true,
-                        servings: true,
-                        prepTimeMinutes: true,
-                        cookTimeMinutes: true,
-                        difficulty: true,
-                        tags: true,
+                where: {
+                    weekPlanId: {
+                        in: relevantWeekPlanIds,
                     },
                 },
-                alternatives: {
-                    include: {
-                        alternativeDish: {
-                            select: {
-                                id: true,
-                                title: true,
-                                servings: true,
+                include: {
+                    mainDish: {
+                        select: {
+                            id: true,
+                            title: true,
+                            description: true,
+                            servings: true,
+                            prepTimeMinutes: true,
+                            cookTimeMinutes: true,
+                            difficulty: true,
+                            tags: true,
+                        },
+                    },
+                    alternatives: {
+                        include: {
+                            alternativeDish: {
+                                select: {
+                                    id: true,
+                                    title: true,
+                                    servings: true,
+                                },
                             },
                         },
                     },
-                },
-                weekPlan: {
-                    select: {
-                        weekStartDate: true,
+                    weekPlan: {
+                        select: {
+                            weekStartDate: true,
+                        },
                     },
                 },
-            },
-            orderBy: {
-                dayOfWeek: 'asc',
-            },
+                orderBy: {
+                    dayOfWeek: 'asc',
+                },
             });
         } catch (dbError) {
             console.error('[GET /planned] Database error fetching planned meals:', dbError);
@@ -150,7 +150,7 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
                     // weekStartDate is a Date object from Prisma
                     const weekStart = new Date(meal.weekPlan.weekStartDate);
                     weekStart.setUTCHours(0, 0, 0, 0);
-                    
+
                     // Calculate meal date: weekStart + dayOfWeek (0 = Monday, 6 = Sunday)
                     const mealDate = new Date(weekStart);
                     mealDate.setUTCDate(weekStart.getUTCDate() + meal.dayOfWeek);
@@ -163,7 +163,7 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
                     // Filter by date range (compare as UTC dates)
                     const startUTC = new Date(start.toISOString().split('T')[0] + 'T00:00:00.000Z');
                     const endUTC = new Date(end.toISOString().split('T')[0] + 'T23:59:59.999Z');
-                    
+
                     if (mealDateObj < startUTC || mealDateObj > endUTC) {
                         return null;
                     }
@@ -183,17 +183,17 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
                             tags: meal.mainDish.tags,
                         } : null,
                         notes: null,
-                    mealAlternatives: meal.alternatives
-                        .filter((alt: { alternativeDish: any }) => alt.alternativeDish !== null)
-                        .map((alt: { id: string; alternativeDish: any }) => ({
-                            id: alt.id,
-                            recipe: alt.alternativeDish ? {
-                                id: alt.alternativeDish.id,
-                                title: alt.alternativeDish.title,
-                                servings: alt.alternativeDish.servings,
-                            } : null,
-                        })),
-                };
+                        mealAlternatives: meal.alternatives
+                            .filter((alt: { alternativeDish: any }) => alt.alternativeDish !== null)
+                            .map((alt: { id: string; alternativeDish: any }) => ({
+                                id: alt.id,
+                                recipe: alt.alternativeDish ? {
+                                    id: alt.alternativeDish.id,
+                                    title: alt.alternativeDish.title,
+                                    servings: alt.alternativeDish.servings,
+                                } : null,
+                            })),
+                    };
                 } catch (transformError) {
                     console.error(`[GET /planned] Error transforming meal ${meal.id}:`, transformError);
                     return null;
@@ -212,25 +212,25 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
         const errorStack = error instanceof Error ? error.stack : 'No stack trace';
-        
+
         console.error('❌ [GET /planned] Error:', error);
         console.error('❌ [GET /planned] Error message:', errorMessage);
         console.error('❌ [GET /planned] Error stack:', errorStack);
-        
+
         // Also send error details in response for debugging
-        const errorResponse = { 
-            error: { 
-                code: 'INTERNAL_SERVER_ERROR', 
+        const errorResponse = {
+            error: {
+                code: 'INTERNAL_SERVER_ERROR',
                 message: 'Fehler beim Laden der geplanten Mahlzeiten',
                 details: errorMessage,
-            } 
+            }
         };
-        
+
         // Include stack trace in development
         if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV !== 'production') {
             (errorResponse.error as any).stack = errorStack;
         }
-        
+
         res.status(500).json(errorResponse);
     }
 });

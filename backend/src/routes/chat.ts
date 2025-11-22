@@ -7,6 +7,11 @@ import { prisma } from '../utils/prisma';
 import { getLLMService } from '../services/llm';
 import { buildPlanningPrompt, buildChefkochPrompt, buildShoppingPrompt } from '../services/llm/prompts';
 import { anonymizeProfiles } from '../utils/anonymization';
+import {
+  detectMealPlanInResponse,
+  parseMealPlanFromLLMResponse,
+  createWeekPlanFromLLM,
+} from '../services/weekPlanService';
 
 const router = express.Router();
 
@@ -416,20 +421,51 @@ router.post('/threads/:id/messages', authenticateToken, async (req: AuthRequest,
       },
     });
 
-        res.json({
-            user_message: {
-                id: userMessage.id,
-                role: userMessage.role,
-                message: userMessage.message,
-                created_at: userMessage.createdAt,
-            },
-            assistant_message: {
-                id: assistantMessage.id,
-                role: assistantMessage.role,
-                message: assistantMessage.message,
-                created_at: assistantMessage.createdAt,
-            },
-        });
+    // Check if this is a planning chat and the response contains a meal plan
+    let weekPlanCreated = false;
+    let weekPlanId: string | null = null;
+    
+    if (thread.chatType === 'planning' && detectMealPlanInResponse(assistantResponse)) {
+      try {
+        const mealPlan = parseMealPlanFromLLMResponse(assistantResponse);
+        
+        if (mealPlan) {
+          // Calculate week start date (next Monday)
+          const today = new Date();
+          const dayOfWeek = today.getDay();
+          const daysUntilMonday = dayOfWeek === 0 ? 1 : 8 - dayOfWeek;
+          const weekStartDate = new Date(today);
+          weekStartDate.setDate(today.getDate() + daysUntilMonday);
+          weekStartDate.setHours(0, 0, 0, 0);
+          
+          const result = await createWeekPlanFromLLM(tenantId, weekStartDate, mealPlan);
+          weekPlanCreated = true;
+          weekPlanId = result.weekPlanId;
+          
+          console.log(`✅ [Chat] Created week plan ${weekPlanId} from LLM response`);
+        }
+      } catch (error) {
+        console.error('❌ [Chat] Error creating week plan from LLM response:', error);
+        // Don't fail the request if meal plan creation fails
+      }
+    }
+
+    res.json({
+      user_message: {
+        id: userMessage.id,
+        role: userMessage.role,
+        message: userMessage.message,
+        created_at: userMessage.createdAt,
+      },
+      assistant_message: {
+        id: assistantMessage.id,
+        role: assistantMessage.role,
+        message: assistantMessage.message,
+        created_at: assistantMessage.createdAt,
+      },
+      week_plan_created: weekPlanCreated,
+      week_plan_id: weekPlanId,
+    });
     } catch (error) {
         console.error('Send message error:', error);
         res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Fehler beim Senden der Nachricht' } });
