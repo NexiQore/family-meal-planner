@@ -124,27 +124,32 @@ export async function createWeekPlanFromLLM(
     let mainDishId: string | null = null;
     
     if (day.mainDish?.title) {
-      const recipe = await prisma.recipe.upsert({
+      // Check if recipe already exists
+      let recipe = await prisma.recipe.findFirst({
         where: {
-          tenantId_title: {
-            tenantId,
-            title: day.mainDish.title,
-          },
-        },
-        create: {
           tenantId,
           title: day.mainDish.title,
-          description: day.mainDish.description || null,
-          servings: 4, // Default
-          prepTimeMinutes: null,
-          cookTimeMinutes: null,
-          difficulty: 'medium',
-          tags: [],
-        },
-        update: {
-          description: day.mainDish.description || undefined,
         },
       });
+      
+      if (!recipe) {
+        // Create new recipe
+        recipe = await prisma.recipe.create({
+          data: {
+            tenantId,
+            title: day.mainDish.title,
+            description: day.mainDish.description || null,
+            servings: 4, // Default
+            prepTimeMinutes: null,
+            cookTimeMinutes: null,
+            difficulty: 'medium',
+            ingredients: day.mainDish.ingredients || [],
+            instructions: [],
+            tags: [],
+          },
+        });
+      }
+      
       mainDishId = recipe.id;
     }
     
@@ -192,26 +197,31 @@ export async function createWeekPlanFromLLM(
             userId = firstUser.id;
           }
           
-          // Create or find alternative recipe
-          const altRecipe = await prisma.recipe.upsert({
+          // Check if alternative recipe already exists
+          let altRecipe = await prisma.recipe.findFirst({
             where: {
-              tenantId_title: {
-                tenantId,
-                title: alt.alternativeDish.title,
-              },
-            },
-            create: {
               tenantId,
               title: alt.alternativeDish.title,
-              description: alt.alternativeDish.description || null,
-              servings: 4,
-              prepTimeMinutes: null,
-              cookTimeMinutes: null,
-              difficulty: 'medium',
-              tags: [],
             },
-            update: {},
           });
+          
+          if (!altRecipe) {
+            // Create new alternative recipe
+            altRecipe = await prisma.recipe.create({
+              data: {
+                tenantId,
+                title: alt.alternativeDish.title,
+                description: alt.alternativeDish.description || null,
+                servings: 4,
+                prepTimeMinutes: null,
+                cookTimeMinutes: null,
+                difficulty: 'medium',
+                ingredients: alt.alternativeDish.ingredients || [],
+                instructions: [],
+                tags: [],
+              },
+            });
+          }
           
           // Create meal alternative
           await prisma.mealAlternative.create({
