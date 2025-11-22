@@ -23,7 +23,7 @@
     "twilio": "^4.20.0",
     "express-rate-limit": "^7.1.5",
     "ioredis": "^5.3.2",
-    "rate-limit-redis": "^5.0.1",
+    "rate-limit-redis": "^4.0.1",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "zod": "^3.22.4"

@@ -23,8 +23,11 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// TODO: Add route handlers
-// - /api/auth/* - Authentication routes
+// API Routes
+import authRoutes from './routes/auth';
+app.use('/api/auth', authRoutes);
+
+// TODO: Add more route handlers
 // - /api/profiles/* - Profile routes
 // - /api/chat/* - Chat routes
 // - /api/week-plan/* - Week plan routes

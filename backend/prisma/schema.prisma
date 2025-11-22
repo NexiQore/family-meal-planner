@@ -1,5 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Family Meal Planner - Prisma Schema
+// Based on MVP-PRD Section 7 (Datenmodell) and Section 15.2
 
 generator client {
   provider = "prisma-client-js"
@@ -10,20 +10,222 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// TODO: Add all models according to MVP-PRD Section 7 (Datenmodell)
-// Models to implement:
-// - Tenant
-// - User
-// - UserProfile
-// - SMSVerificationCode
-// - WeekPlan
-// - PlannedMeal
-// - MealAlternative
-// - Recipe
-// - ShoppingList
-// - ShoppingListItem
-// - ChatThread
-// - ChatMessage
+model Tenant {
+  id        String   @id @default(uuid())
+  name      String?
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  users         User[]
+  weekPlans     WeekPlan[]
+  shoppingLists ShoppingList[]
+  chatThreads   ChatThread[]
+  chatMessages  ChatMessage[]
+  
+  @@map("tenants")
+}
 
-// See PRD Section 15.2 for complete schema definition
+model User {
+  id              String   @id @default(uuid())
+  tenantId        String   @map("tenant_id")
+  email           String?  @unique
+  passwordHash    String?  @map("password_hash")
+  emailVerified   Boolean  @default(false) @map("email_verified")
+  phoneNumber     String?  @unique @map("phone_number")
+  phoneVerified   Boolean  @default(false) @map("phone_verified")
+  displayName     String?  @map("display_name")
+  role            String   @default("member")
+  authMethod      String   @default("email") @map("auth_method")
+  lastLoginAt     DateTime? @map("last_login_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+  
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  profile         UserProfile?
+  chatThreads     ChatThread[]
+  chatMessages    ChatMessage[]
+  mealAlternatives MealAlternative[]
+  shoppingListItems ShoppingListItem[]
+  
+  @@index([tenantId])
+  @@index([email])
+  @@index([phoneNumber])
+  @@map("users")
+}
 
+model UserProfile {
+  id                          String   @id @default(uuid())
+  userId                      String   @unique @map("user_id")
+  dietType                    String   @default("omnivore") @map("diet_type")
+  allergies                   String[] @default([])
+  healthRestrictions          Boolean  @default(false) @map("health_restrictions")
+  healthRestrictionsDescription String? @map("health_restrictions_description") @db.Text
+  dislikes                    String[] @default([])
+  goals                       String[] @default([])
+  updatedAt                   DateTime @default(now()) @updatedAt @map("updated_at")
+  
+  user                        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@map("user_profiles")
+}
+
+model SMSVerificationCode {
+  id        String   @id @default(uuid())
+  phoneNumber String @map("phone_number")
+  code      String
+  expiresAt DateTime @map("expires_at")
+  verified  Boolean  @default(false)
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  @@index([phoneNumber, expiresAt])
+  @@index([code, phoneNumber, verified])
+  @@map("sms_verification_codes")
+}
+
+model WeekPlan {
+  id            String   @id @default(uuid())
+  tenantId      String   @map("tenant_id")
+  weekStartDate DateTime @map("week_start_date") @db.Date
+  status        String   @default("draft")
+  generatedAt   DateTime? @map("generated_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+  
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plannedMeals  PlannedMeal[]
+  shoppingLists ShoppingList[]
+  
+  @@unique([tenantId, weekStartDate])
+  @@index([tenantId, weekStartDate])
+  @@map("week_plans")
+}
+
+model PlannedMeal {
+  id          String   @id @default(uuid())
+  weekPlanId  String   @map("week_plan_id")
+  dayOfWeek   Int      @map("day_of_week")
+  mainDishId String?   @map("main_dish_id")
+  tags        String[]
+  status      String   @default("planned")
+  createdAt   DateTime @default(now()) @map("created_at")
+  
+  weekPlan    WeekPlan @relation(fields: [weekPlanId], references: [id], onDelete: Cascade)
+  mainDish    Recipe?  @relation(fields: [mainDishId], references: [id])
+  alternatives MealAlternative[]
+  
+  @@index([weekPlanId, dayOfWeek])
+  @@map("planned_meals")
+}
+
+model MealAlternative {
+  id                String   @id @default(uuid())
+  plannedMealId     String   @map("planned_meal_id")
+  userId            String   @map("user_id")
+  alternativeDishId String?  @map("alternative_dish_id")
+  reason            String?  @db.Text
+  createdAt         DateTime @default(now()) @map("created_at")
+  
+  plannedMeal       PlannedMeal @relation(fields: [plannedMealId], references: [id], onDelete: Cascade)
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alternativeDish   Recipe?     @relation(fields: [alternativeDishId], references: [id])
+  
+  @@index([plannedMealId])
+  @@map("meal_alternatives")
+}
+
+model Recipe {
+  id                String   @id @default(uuid())
+  title             String
+  description       String?  @db.Text
+  servings          Int      @default(4)
+  prepTimeMinutes   Int?     @map("prep_time_minutes")
+  cookTimeMinutes   Int?     @map("cook_time_minutes")
+  difficulty        String?
+  ingredients       Json     // [{ name, amount, unit }]
+  instructions      Json     // [{ step, instruction, time_minutes? }]
+  tags              String[]
+  createdAt         DateTime @default(now()) @map("created_at")
+  
+  plannedMeals      PlannedMeal[]
+  mealAlternatives  MealAlternative[]
+  
+  @@index([tags])
+  @@map("recipes")
+}
+
+model ShoppingList {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  weekPlanId  String   @map("week_plan_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+  
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  weekPlan    WeekPlan @relation(fields: [weekPlanId], references: [id], onDelete: Cascade)
+  items       ShoppingListItem[]
+  
+  @@unique([tenantId, weekPlanId])
+  @@index([tenantId, weekPlanId])
+  @@map("shopping_lists")
+}
+
+model ShoppingListItem {
+  id              String   @id @default(uuid())
+  shoppingListId  String   @map("shopping_list_id")
+  name            String
+  category        String?
+  amount          Decimal? @db.Decimal(10, 2)
+  unit            String?
+  checked         Boolean  @default(false)
+  checkedByUserId String?  @map("checked_by_user_id")
+  checkedAt       DateTime? @map("checked_at")
+  isManual        Boolean  @default(false) @map("is_manual")
+  createdAt       DateTime @default(now()) @map("created_at")
+  
+  shoppingList    ShoppingList @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
+  checkedByUser   User?        @relation(fields: [checkedByUserId], references: [id])
+  
+  @@index([shoppingListId])
+  @@index([category])
+  @@map("shopping_list_items")
+}
+
+model ChatThread {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  userId      String   @map("user_id")
+  chatType    String   @map("chat_type")
+  title       String
+  description String?  @db.Text
+  isActive    Boolean  @default(true) @map("is_active")
+  contextData Json?    @map("context_data")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+  
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages    ChatMessage[]
+  
+  @@index([tenantId, userId])
+  @@index([userId, isActive, updatedAt(sort: Desc)])
+  @@map("chat_threads")
+}
+
+model ChatMessage {
+  id          String   @id @default(uuid())
+  chatThreadId String  @map("chat_thread_id")
+  tenantId    String   @map("tenant_id")
+  userId      String   @map("user_id")
+  role        String
+  message     String   @db.Text
+  contextData Json?    @map("context_data")
+  createdAt   DateTime @default(now()) @map("created_at")
+  
+  chatThread  ChatThread @relation(fields: [chatThreadId], references: [id], onDelete: Cascade)
+  tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([chatThreadId, createdAt])
+  @@index([tenantId, userId])
+  @@index([createdAt(sort: Desc)])
+  @@map("chat_messages")
+}

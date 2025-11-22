@@ -1,29 +1,38 @@
 // Family Meal Planner - Main App Component
 
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from '../shared/hooks/useAuth';
+import LoginScreen from './screens/LoginScreen';
+import DashboardScreen from './screens/DashboardScreen';
 
-// TODO: Import screens as they are created
-// import LoginScreen from './screens/LoginScreen';
-// import ProfileScreen from './screens/ProfileScreen';
-// import WeekPlanScreen from './screens/WeekPlanScreen';
-// import RecipeScreen from './screens/RecipeScreen';
-// import ShoppingListScreen from './screens/ShoppingListScreen';
-// import ChatScreen from './screens/ChatScreen';
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+  
+  if (isLoading) {
+    return <div>Laden...</div>;
+  }
+  
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  return <>{children}</>;
+}
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* TODO: Add routes */}
-        <Route path="/" element={<div>Family Meal Planner - Coming Soon</div>} />
-        {/* 
         <Route path="/login" element={<LoginScreen />} />
-        <Route path="/profile" element={<ProfileScreen />} />
-        <Route path="/week-plan" element={<WeekPlanScreen />} />
-        <Route path="/recipe/:id" element={<RecipeScreen />} />
-        <Route path="/shopping-list" element={<ShoppingListScreen />} />
-        <Route path="/chat" element={<ChatScreen />} />
-        */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <DashboardScreen />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </BrowserRouter>
   );
