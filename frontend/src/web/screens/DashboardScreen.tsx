@@ -60,17 +60,14 @@ export default function DashboardScreen() {
           <Grid item xs={12} sm={6}>
             <Card
               sx={{
-                cursor: 'not-allowed',
-                opacity: 0.6,
+                cursor: 'pointer',
                 transition: 'all 0.2s ease',
                 '&:hover': {
                   transform: 'translateY(-2px)',
                   boxShadow: 6,
                 },
               }}
-              onClick={() => {
-                // Coming soon - could show a toast notification
-              }}
+              onClick={() => navigate('/week-plan')}
             >
               <CardContent>
                 <CalendarTodayIcon sx={{ fontSize: 40, color: 'primary.main', mb: 1 }} />
@@ -79,9 +76,6 @@ export default function DashboardScreen() {
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
                   Plan für diese Woche generieren
-                </Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-                  Bald verfügbar
                 </Typography>
               </CardContent>
             </Card>

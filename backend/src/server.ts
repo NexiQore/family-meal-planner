@@ -40,9 +40,11 @@ app.get('/health', (req, res) => {
 import authRoutes from './routes/auth';
 import profileRoutes from './routes/profiles';
 import chatRoutes from './routes/chat';
+import mealRoutes from './routes/meals';
 app.use('/api/auth', authRoutes);
 app.use('/api/profiles', profileRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/meals', mealRoutes);
 
 // TODO: Add more route handlers
 // - /api/profiles/* - Profile routes
