@@ -1,20 +1,21 @@
 // Mistral AI LLM Service
 
 // Dynamic import to avoid errors if package not installed
-let MistralClient: any;
+let Mistral: any;
 try {
-  MistralClient = require('@mistralai/mistralai').default;
+  const mistralModule = require('@mistralai/mistralai');
+  Mistral = mistralModule.Mistral || mistralModule.default || mistralModule;
 } catch (e) {
   // Will be handled in constructor
 }
 import { LLMService, LLMMessage, LLMResponse, LLMChatOptions } from './types';
 
 export class MistralLLMService implements LLMService {
-  private client: MistralClient;
+  private client: any;
   private defaultModel: string;
 
   constructor() {
-    if (!MistralClient) {
+    if (!Mistral) {
       throw new Error('@mistralai/mistralai package is not installed');
     }
 
@@ -23,7 +24,7 @@ export class MistralLLMService implements LLMService {
       throw new Error('MISTRAL_API_KEY environment variable is required');
     }
 
-    this.client = new MistralClient({
+    this.client = new Mistral({
       apiKey,
     });
 
@@ -43,6 +44,7 @@ export class MistralLLMService implements LLMService {
         }
       });
 
+      // Mistral API uses chat.complete method
       const response = await this.client.chat.complete({
         model: options?.model || this.defaultModel,
         messages: mistralMessages,
@@ -50,14 +52,19 @@ export class MistralLLMService implements LLMService {
         maxTokens: options?.max_tokens ?? 1000,
       });
 
-      const assistantMessage = response.choices[0]?.message?.content || 'Keine Antwort erhalten.';
+      // Extract message from response (structure may vary)
+      const assistantMessage = 
+        response.choices?.[0]?.message?.content || 
+        response.message?.content || 
+        response.content || 
+        'Keine Antwort erhalten.';
 
       return {
         message: assistantMessage,
         usage: {
-          prompt_tokens: response.usage?.promptTokens,
-          completion_tokens: response.usage?.completionTokens,
-          total_tokens: response.usage?.totalTokens,
+          prompt_tokens: response.usage?.promptTokens || response.usage?.prompt_tokens,
+          completion_tokens: response.usage?.completionTokens || response.usage?.completion_tokens,
+          total_tokens: response.usage?.totalTokens || response.usage?.total_tokens,
         },
       };
     } catch (error: any) {
