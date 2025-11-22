@@ -21,6 +21,13 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
 
         const start = new Date(startDate);
         const end = new Date(endDate);
+        
+        // Normalize dates to start of day
+        start.setHours(0, 0, 0, 0);
+        end.setHours(23, 59, 59, 999);
+
+        console.log(`[GET /planned] Query params: startDate=${startDate}, endDate=${endDate}, tenantId=${tenantId}`);
+        console.log(`[GET /planned] Parsed dates: start=${start.toISOString()}, end=${end.toISOString()}`);
 
         // Get week plans that overlap with the date range
         const weekPlans = await prisma.weekPlan.findMany({
@@ -29,21 +36,31 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
             },
         });
 
+        console.log(`[GET /planned] Found ${weekPlans.length} week plans for tenant`);
+
         // Filter week plans that overlap with the requested date range
         const relevantWeekPlanIds = weekPlans
             .filter((wp) => {
                 const weekStart = new Date(wp.weekStartDate);
+                weekStart.setHours(0, 0, 0, 0);
                 const weekEnd = new Date(weekStart);
                 weekEnd.setDate(weekEnd.getDate() + 6);
                 weekEnd.setHours(23, 59, 59, 999);
                 // Check if week overlaps with requested range
-                return weekStart <= end && weekEnd >= start;
+                const overlaps = weekStart <= end && weekEnd >= start;
+                console.log(`[GET /planned] Week plan ${wp.id}: ${weekStart.toISOString()} - ${weekEnd.toISOString()}, overlaps=${overlaps}`);
+                return overlaps;
             })
             .map((wp) => wp.id);
 
+        console.log(`[GET /planned] Found ${relevantWeekPlanIds.length} relevant week plans`);
+
         if (relevantWeekPlanIds.length === 0) {
+            console.log('[GET /planned] No relevant week plans found, returning empty array');
             return res.json([]);
         }
+
+        console.log(`[GET /planned] Querying planned meals for week plan IDs: ${relevantWeekPlanIds.join(', ')}`);
 
         // Get planned meals from relevant week plans
         const plannedMeals = await prisma.plannedMeal.findMany({
@@ -87,22 +104,28 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
             },
         });
 
+        console.log(`[GET /planned] Found ${plannedMeals.length} planned meals`);
+
         // Transform to match frontend expectations
         const transformedMeals = plannedMeals
             .map((meal) => {
-                const weekStart = new Date(meal.weekPlan.weekStartDate);
-                const mealDate = new Date(weekStart);
-                mealDate.setDate(weekStart.getDate() + meal.dayOfWeek);
-                mealDate.setHours(0, 0, 0, 0);
+                try {
+                    const weekStart = new Date(meal.weekPlan.weekStartDate);
+                    weekStart.setHours(0, 0, 0, 0);
+                    
+                    // Calculate meal date: weekStart + dayOfWeek (0 = Monday, 6 = Sunday)
+                    const mealDate = new Date(weekStart);
+                    mealDate.setDate(weekStart.getDate() + meal.dayOfWeek);
+                    mealDate.setHours(0, 0, 0, 0);
 
-                const mealDateStr = mealDate.toISOString().split('T')[0];
-                const mealDateObj = new Date(mealDateStr);
-                mealDateObj.setHours(0, 0, 0, 0);
+                    const mealDateStr = mealDate.toISOString().split('T')[0];
+                    const mealDateObj = new Date(mealDateStr);
+                    mealDateObj.setHours(0, 0, 0, 0);
 
-                // Filter by date range
-                if (mealDateObj < start || mealDateObj > end) {
-                    return null;
-                }
+                    // Filter by date range
+                    if (mealDateObj < start || mealDateObj > end) {
+                        return null;
+                    }
 
                 return {
                     id: meal.id,
@@ -130,6 +153,10 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
                             } : null,
                         })),
                 };
+                } catch (transformError) {
+                    console.error(`[GET /planned] Error transforming meal ${meal.id}:`, transformError);
+                    return null;
+                }
             })
             .filter((meal): meal is NonNullable<typeof meal> => meal !== null)
             .sort((a, b) => {
@@ -139,10 +166,19 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
                 return dateA - dateB;
             });
 
+        console.log(`[GET /planned] Returning ${transformedMeals.length} transformed meals`);
         res.json(transformedMeals);
     } catch (error) {
         console.error('Get planned meals error:', error);
-        res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Fehler beim Laden der geplanten Mahlzeiten' } });
+        console.error('Error details:', error instanceof Error ? error.message : String(error));
+        console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
+        res.status(500).json({ 
+            error: { 
+                code: 'INTERNAL_SERVER_ERROR', 
+                message: 'Fehler beim Laden der geplanten Mahlzeiten',
+                details: error instanceof Error ? error.message : String(error)
+            } 
+        });
     }
 });
 
