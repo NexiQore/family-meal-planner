@@ -50,12 +50,12 @@ const generateTimeSlots = () => {
 
 const TIME_SLOTS = generateTimeSlots();
 
-export default function TimelineDayView({ 
-    meals, 
-    isLoading, 
-    onMealClick, 
+export default function TimelineDayView({
+    meals,
+    isLoading,
+    onMealClick,
     onDateChange,
-    onWeekChange 
+    onWeekChange
 }: TimelineDayViewProps) {
     const updateMealMutation = useUpdatePlannedMeal();
     const [currentDate, setCurrentDate] = useState<Date>(() => {
@@ -78,8 +78,8 @@ export default function TimelineDayView({
     const [touchStart, setTouchStart] = useState<number | null>(null);
     const [touchEnd, setTouchEnd] = useState<number | null>(null);
     const [draggedMeal, setDraggedMeal] = useState<PlannedMeal | null>(null);
-    const [dragPosition, setDragPosition] = useState<number | null>(null);
-    const [mouseY, setMouseY] = useState<number | null>(null); // Track mouse Y position for card positioning
+    const [dragPosition, setDragPosition] = useState<number | null>(null); // Snapped position for green line
+    const [mouseY, setMouseY] = useState<number | null>(null); // Mouse Y position for card positioning
 
     // Group meals by date
     const mealsByDate = meals.reduce((acc, meal) => {
@@ -114,12 +114,12 @@ export default function TimelineDayView({
         const endMinutes = 24 * 60; // 24:00
         const totalRange = endMinutes - startMinutes;
         const totalMinutes = startMinutes + (position / 100) * totalRange;
-        
+
         // Snap to 15-minute intervals
         const snappedMinutes = Math.round(totalMinutes / 15) * 15;
         const hours = Math.floor(snappedMinutes / 60);
         const minutes = snappedMinutes % 60;
-        
+
         return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
     };
 
@@ -164,49 +164,49 @@ export default function TimelineDayView({
     const handleDragOver = (e: React.DragEvent) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
-        
+
         if (!timelineRef.current) return;
-        
+
         const rect = timelineRef.current.getBoundingClientRect();
         const y = e.clientY - rect.top;
         setMouseY(y);
         
         const position = (y / rect.height) * 100;
         const clampedPosition = Math.max(0, Math.min(100, position));
-        
-        // Snap to 15-minute intervals for visual feedback
+
+        // Snap to 15-minute intervals for visual feedback (green line)
         const snappedTime = positionToTime(clampedPosition);
         const snappedPosition = timeToPosition(snappedTime);
-        
+
         setDragPosition(snappedPosition);
     };
 
     // Handle mouse move for better UX (even when not dragging)
     const handleMouseMove = (e: React.MouseEvent) => {
         if (!draggedMeal || !timelineRef.current) return;
-        
+
         const rect = timelineRef.current.getBoundingClientRect();
         const y = e.clientY - rect.top;
         setMouseY(y);
         
         const position = (y / rect.height) * 100;
         const clampedPosition = Math.max(0, Math.min(100, position));
-        
-        // Snap to 15-minute intervals
+
+        // Snap to 15-minute intervals for green line
         const snappedTime = positionToTime(clampedPosition);
         const snappedPosition = timeToPosition(snappedTime);
-        
+
         setDragPosition(snappedPosition);
     };
 
     // Handle drop
     const handleDrop = async (e: React.DragEvent) => {
         e.preventDefault();
-        
+
         if (!draggedMeal || dragPosition === null) return;
 
         const newTime = positionToTime(dragPosition);
-        
+
         try {
             await updateMealMutation.mutateAsync({
                 mealId: draggedMeal.id,
@@ -378,7 +378,7 @@ export default function TimelineDayView({
                         const isToday = dayStr === new Date().toISOString().split('T')[0];
                         const isSelected = dayStr === currentDateStr;
                         const dayMeals = mealsByDate[dayStr] || [];
-                        
+
                         return (
                             <Box
                                 key={index}
@@ -519,7 +519,7 @@ export default function TimelineDayView({
                                     },
                                 }}
                             />
-                            {/* Time label - positioned above the line */}
+                            {/* Time label - positioned above the green line */}
                             <Box
                                 sx={{
                                     position: 'absolute',
@@ -532,10 +532,10 @@ export default function TimelineDayView({
                                     borderRadius: '4px',
                                     fontSize: '0.7rem',
                                     fontWeight: 'bold',
-                                    zIndex: 11,
+                                    zIndex: 12,
                                     pointerEvents: 'none',
                                     marginLeft: '45px',
-                                    marginTop: '-4px', // Add some spacing above the line
+                                    marginBottom: '4px',
                                 }}
                             >
                                 {positionToTime(dragPosition)}
@@ -546,24 +546,21 @@ export default function TimelineDayView({
                     {/* Meals positioned on timeline */}
                     {sortedMeals.map((meal) => {
                         const isDragging = draggedMeal?.id === meal.id;
-                        const position = getMealPosition(meal.meal_time);
+                        const basePosition = getMealPosition(meal.meal_time);
                         
-                        // If dragging, position card at mouse Y position
+                        // If dragging, position card at mouse cursor (relative to timeline)
                         let topStyle: string;
                         if (isDragging && mouseY !== null && timelineRef.current) {
-                            // Position card at mouse cursor (relative to timeline container)
-                            const rect = timelineRef.current.getBoundingClientRect();
-                            const relativeY = mouseY - rect.top;
-                            // Offset by half card height to center on cursor
-                            topStyle = `${relativeY - 30}px`; // Approximate half card height
+                            // Position card at mouse cursor, offset by half card height to center on cursor
+                            topStyle = `${mouseY - 30}px`; // Approximate half card height offset
                         } else {
-                            topStyle = `${position}%`;
+                            topStyle = `${basePosition}%`;
                         }
                         
                         return (
                             <Paper
                                 key={meal.id}
-                                draggable={!isDragging}
+                                draggable
                                 onDragStart={(e) => handleDragStart(e, meal)}
                                 onDragEnd={handleDragEnd}
                                 elevation={isDragging ? 8 : 2}
