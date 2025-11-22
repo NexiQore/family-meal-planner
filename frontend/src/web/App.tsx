@@ -7,6 +7,7 @@ import DashboardScreen from './screens/DashboardScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import ChatScreen from './screens/ChatScreen';
 import WeekPlanScreen from './screens/WeekPlanScreen';
+import MealDetailScreen from './screens/MealDetailScreen';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
