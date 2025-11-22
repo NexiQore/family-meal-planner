@@ -78,8 +78,7 @@ export default function TimelineDayView({
     const [touchStart, setTouchStart] = useState<number | null>(null);
     const [touchEnd, setTouchEnd] = useState<number | null>(null);
     const [draggedMeal, setDraggedMeal] = useState<PlannedMeal | null>(null);
-    const [dragPosition, setDragPosition] = useState<number | null>(null); // Snapped position for green line
-    const [mouseY, setMouseY] = useState<number | null>(null); // Mouse Y position for card positioning
+    const [dragPosition, setDragPosition] = useState<number | null>(null);
 
     // Group meals by date
     const mealsByDate = meals.reduce((acc, meal) => {
@@ -139,18 +138,6 @@ export default function TimelineDayView({
     const handleDragStart = (e: React.DragEvent, meal: PlannedMeal) => {
         setDraggedMeal(meal);
         e.dataTransfer.effectAllowed = 'move';
-        
-        // Store initial mouse position relative to timeline
-        if (timelineRef.current) {
-            const rect = timelineRef.current.getBoundingClientRect();
-            const y = e.clientY - rect.top;
-            setMouseY(y);
-            
-            // Set initial drag position based on current meal time
-            const currentPosition = getMealPosition(meal.meal_time);
-            setDragPosition(currentPosition);
-        }
-        
         // Make drag image invisible
         const dragImage = document.createElement('div');
         dragImage.style.position = 'absolute';
@@ -169,12 +156,10 @@ export default function TimelineDayView({
 
         const rect = timelineRef.current.getBoundingClientRect();
         const y = e.clientY - rect.top;
-        setMouseY(y);
-        
         const position = (y / rect.height) * 100;
         const clampedPosition = Math.max(0, Math.min(100, position));
 
-        // Snap to 15-minute intervals for visual feedback (green line)
+        // Snap to 15-minute intervals for visual feedback
         const snappedTime = positionToTime(clampedPosition);
         const snappedPosition = timeToPosition(snappedTime);
 
@@ -187,12 +172,10 @@ export default function TimelineDayView({
 
         const rect = timelineRef.current.getBoundingClientRect();
         const y = e.clientY - rect.top;
-        setMouseY(y);
-        
         const position = (y / rect.height) * 100;
         const clampedPosition = Math.max(0, Math.min(100, position));
 
-        // Snap to 15-minute intervals for green line
+        // Snap to 15-minute intervals
         const snappedTime = positionToTime(clampedPosition);
         const snappedPosition = timeToPosition(snappedTime);
 
@@ -219,7 +202,6 @@ export default function TimelineDayView({
         } finally {
             setDraggedMeal(null);
             setDragPosition(null);
-            setMouseY(null);
         }
     };
 
@@ -227,7 +209,6 @@ export default function TimelineDayView({
     const handleDragEnd = () => {
         setDraggedMeal(null);
         setDragPosition(null);
-        setMouseY(null);
     };
 
     // Get week days
@@ -546,17 +527,7 @@ export default function TimelineDayView({
                     {/* Meals positioned on timeline */}
                     {sortedMeals.map((meal) => {
                         const isDragging = draggedMeal?.id === meal.id;
-                        const basePosition = getMealPosition(meal.meal_time);
-                        
-                        // If dragging, position card at mouse cursor (relative to timeline)
-                        let topStyle: string;
-                        if (isDragging && mouseY !== null && timelineRef.current) {
-                            // Position card at mouse cursor, offset by half card height to center on cursor
-                            topStyle = `${mouseY - 30}px`; // Approximate half card height offset
-                        } else {
-                            topStyle = `${basePosition}%`;
-                        }
-                        
+                        const position = isDragging && dragPosition !== null ? dragPosition : getMealPosition(meal.meal_time);
                         return (
                             <Paper
                                 key={meal.id}
@@ -568,14 +539,14 @@ export default function TimelineDayView({
                                     position: 'absolute',
                                     left: 60,
                                     right: 16,
-                                    top: topStyle,
+                                    top: `${position}%`,
                                     p: 1.5,
                                     mb: 1,
                                     cursor: isDragging ? 'grabbing' : 'grab',
                                     transition: isDragging ? 'none' : 'transform 0.2s, box-shadow 0.2s',
                                     backgroundColor: isDragging ? '#f5f5f5' : '#fff',
                                     borderLeft: `4px solid ${MEAL_TYPE_COLORS[meal.meal_type] || '#757575'}`,
-                                    opacity: isDragging ? 0.9 : 1,
+                                    opacity: isDragging ? 0.7 : 1,
                                     transform: isDragging ? 'scale(1.05)' : 'none',
                                     zIndex: isDragging ? 20 : 1,
                                     '&:hover': {
