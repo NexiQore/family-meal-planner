@@ -1,6 +1,6 @@
 // Dashboard Screen
 
-import { Container, Typography, Paper, Box, Button, Grid, Card, CardContent, CardActions } from '@mui/material';
+import { Container, Typography, Paper, Box, Button, Grid, Card, CardContent } from '@mui/material';
 import { useAuth } from '../../shared/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import PersonIcon from '@mui/icons-material/Person';
@@ -35,7 +35,17 @@ export default function DashboardScreen() {
 
         <Grid container spacing={3} sx={{ mt: 2 }}>
           <Grid item xs={12} sm={6}>
-            <Card>
+            <Card
+              sx={{
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  transform: 'translateY(-2px)',
+                  boxShadow: 6,
+                },
+              }}
+              onClick={() => navigate('/profile')}
+            >
               <CardContent>
                 <PersonIcon sx={{ fontSize: 40, color: 'primary.main', mb: 1 }} />
                 <Typography variant="h6" gutterBottom>
@@ -45,15 +55,23 @@ export default function DashboardScreen() {
                   Deine Ernährungseinstellungen verwalten
                 </Typography>
               </CardContent>
-              <CardActions>
-                <Button size="small" onClick={() => navigate('/profile')}>
-                  Zum Profil
-                </Button>
-              </CardActions>
             </Card>
           </Grid>
           <Grid item xs={12} sm={6}>
-            <Card>
+            <Card
+              sx={{
+                cursor: 'not-allowed',
+                opacity: 0.6,
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  transform: 'translateY(-2px)',
+                  boxShadow: 6,
+                },
+              }}
+              onClick={() => {
+                // Coming soon - could show a toast notification
+              }}
+            >
               <CardContent>
                 <CalendarTodayIcon sx={{ fontSize: 40, color: 'primary.main', mb: 1 }} />
                 <Typography variant="h6" gutterBottom>
@@ -62,16 +80,27 @@ export default function DashboardScreen() {
                 <Typography variant="body2" color="text.secondary">
                   Plan für diese Woche generieren
                 </Typography>
-              </CardContent>
-              <CardActions>
-                <Button size="small" disabled>
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
                   Bald verfügbar
-                </Button>
-              </CardActions>
+                </Typography>
+              </CardContent>
             </Card>
           </Grid>
           <Grid item xs={12} sm={6}>
-            <Card>
+            <Card
+              sx={{
+                cursor: 'not-allowed',
+                opacity: 0.6,
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  transform: 'translateY(-2px)',
+                  boxShadow: 6,
+                },
+              }}
+              onClick={() => {
+                // Coming soon
+              }}
+            >
               <CardContent>
                 <ShoppingCartIcon sx={{ fontSize: 40, color: 'primary.main', mb: 1 }} />
                 <Typography variant="h6" gutterBottom>
@@ -80,16 +109,24 @@ export default function DashboardScreen() {
                 <Typography variant="body2" color="text.secondary">
                   Automatisch generierte Liste
                 </Typography>
-              </CardContent>
-              <CardActions>
-                <Button size="small" disabled>
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
                   Bald verfügbar
-                </Button>
-              </CardActions>
+                </Typography>
+              </CardContent>
             </Card>
           </Grid>
           <Grid item xs={12} sm={6}>
-            <Card>
+            <Card
+              sx={{
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  transform: 'translateY(-2px)',
+                  boxShadow: 6,
+                },
+              }}
+              onClick={() => navigate('/chat')}
+            >
               <CardContent>
                 <ChatIcon sx={{ fontSize: 40, color: 'primary.main', mb: 1 }} />
                 <Typography variant="h6" gutterBottom>
@@ -99,11 +136,6 @@ export default function DashboardScreen() {
                   Wünsche und Präferenzen besprechen
                 </Typography>
               </CardContent>
-              <CardActions>
-                <Button size="small" disabled>
-                  Bald verfügbar
-                </Button>
-              </CardActions>
             </Card>
           </Grid>
         </Grid>
