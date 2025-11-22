@@ -463,7 +463,15 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
         // Build update data
         const updateData: any = {};
         if (meal_time !== undefined) updateData.mealTime = meal_time;
-        if (updatedMealType !== undefined) updateData.mealType = updatedMealType;
+        if (updatedMealType !== undefined) {
+            const validMealTypes = ['breakfast', 'lunch', 'dinner', 'snack'];
+            if (!validMealTypes.includes(updatedMealType)) {
+                return res.status(400).json({
+                    error: { code: 'VALIDATION_ERROR', message: 'Ungültiger Mahlzeittyp' },
+                });
+            }
+            updateData.mealType = updatedMealType;
+        }
         if (recipe_id !== undefined) {
             // Verify recipe belongs to tenant
             const recipe = await prisma.recipe.findFirst({
@@ -477,39 +485,17 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
             }
             updateData.mainDishId = recipe_id;
         }
-
-        // Update meal
-        const updateData: any = {};
-        if (date) updateData.date = new Date(date);
-        if (meal_type) {
-            const validMealTypes = ['breakfast', 'lunch', 'dinner', 'snack'];
-            if (!validMealTypes.includes(meal_type)) {
-                return res.status(400).json({
-                    error: { code: 'VALIDATION_ERROR', message: 'Ungültiger Mahlzeittyp' },
-                });
-            }
-            updateData.mealType = meal_type;
-        }
-        if (recipe_id !== undefined) {
-            // Verify recipe exists
-            const recipe = await prisma.recipe.findFirst({
-                where: {
-                    id: recipe_id,
-                    tenantId,
-                },
-            });
-            if (!recipe) {
-                return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Rezept nicht gefunden' } });
-            }
-            updateData.recipeId = recipe_id;
-        }
         if (notes !== undefined) updateData.notes = notes || null;
 
         const updatedMeal = await prisma.plannedMeal.update({
             where: { id: mealId },
             data: updateData,
-            include: {
-                recipe: {
+            select: {
+                id: true,
+                dayOfWeek: true,
+                mealTime: true,
+                mealType: true,
+                mainDish: {
                     select: {
                         id: true,
                         title: true,
@@ -521,9 +507,10 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
                         tags: true,
                     },
                 },
-                mealAlternatives: {
-                    include: {
-                        recipe: {
+                alternatives: {
+                    select: {
+                        id: true,
+                        alternativeDish: {
                             select: {
                                 id: true,
                                 title: true,
@@ -532,8 +519,49 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
                         },
                     },
                 },
+                weekPlan: {
+                    select: {
+                        weekStartDate: true,
+                    },
+                },
             },
         });
+
+        // Transform to match frontend expectations
+        const weekStart = new Date(updatedMeal.weekPlan.weekStartDate);
+        weekStart.setUTCHours(0, 0, 0, 0);
+        const mealDate = new Date(weekStart);
+        mealDate.setUTCDate(weekStart.getUTCDate() + updatedMeal.dayOfWeek);
+        mealDate.setUTCHours(0, 0, 0, 0);
+        const mealDateStr = mealDate.toISOString().split('T')[0];
+
+        const transformedMeal = {
+            id: updatedMeal.id,
+            date: mealDateStr,
+            meal_type: (updatedMeal.mealType || 'dinner') as 'breakfast' | 'lunch' | 'dinner' | 'snack',
+            meal_time: updatedMeal.mealTime || null,
+            recipe: updatedMeal.mainDish ? {
+                id: updatedMeal.mainDish.id,
+                title: updatedMeal.mainDish.title,
+                description: updatedMeal.mainDish.description,
+                servings: updatedMeal.mainDish.servings,
+                prep_time_minutes: updatedMeal.mainDish.prepTimeMinutes,
+                cook_time_minutes: updatedMeal.mainDish.cookTimeMinutes,
+                difficulty: updatedMeal.mainDish.difficulty,
+                tags: updatedMeal.mainDish.tags,
+            } : null,
+            notes: null,
+            mealAlternatives: updatedMeal.alternatives
+                .filter((alt) => alt.alternativeDish !== null)
+                .map((alt) => ({
+                    id: alt.id,
+                    recipe: alt.alternativeDish ? {
+                        id: alt.alternativeDish.id,
+                        title: alt.alternativeDish.title,
+                        servings: alt.alternativeDish.servings,
+                    } : null,
+                })),
+        };
 
         // Update alternatives if provided
         if (alternatives !== undefined) {

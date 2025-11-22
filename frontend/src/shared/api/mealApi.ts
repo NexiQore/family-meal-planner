@@ -43,6 +43,7 @@ export interface CreatePlannedMealRequest {
 export interface UpdatePlannedMealRequest {
     date?: string;
     meal_type?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+    meal_time?: string | null; // Format: "HH:MM" (e.g., "18:00")
     recipe_id?: string;
     notes?: string;
     alternatives?: string[];
