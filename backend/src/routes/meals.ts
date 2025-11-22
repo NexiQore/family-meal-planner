@@ -426,6 +426,8 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
         const mealId = req.params.id;
         const { date, meal_type, meal_time, recipe_id, notes, alternatives } = req.body;
 
+        console.log(`[PATCH /planned/:id] Updating meal ${mealId} with data:`, { meal_time, meal_type, recipe_id });
+
         // Verify meal exists and belongs to tenant through week plan
         const existingMeal = await prisma.plannedMeal.findFirst({
             where: {
@@ -487,6 +489,7 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
         }
         if (notes !== undefined) updateData.notes = notes || null;
 
+        // Update meal
         const updatedMeal = await prisma.plannedMeal.update({
             where: { id: mealId },
             data: updateData,
@@ -572,6 +575,17 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
 
             // Create new alternatives
             if (Array.isArray(alternatives) && alternatives.length > 0) {
+                // Get first user in tenant for alternatives
+                const firstUser = await prisma.user.findFirst({
+                    where: { tenantId },
+                });
+                
+                if (!firstUser) {
+                    return res.status(400).json({
+                        error: { code: 'VALIDATION_ERROR', message: 'Kein Benutzer im Tenant gefunden' },
+                    });
+                }
+
                 for (const altRecipeId of alternatives) {
                     const altRecipe = await prisma.recipe.findFirst({
                         where: {
@@ -584,47 +598,116 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
                         await prisma.mealAlternative.create({
                             data: {
                                 plannedMealId: mealId,
-                                recipeId: altRecipeId,
+                                userId: firstUser.id,
+                                alternativeDishId: altRecipeId,
                             },
                         });
                     }
                 }
             }
-        }
-
-        const result = await prisma.plannedMeal.findUnique({
-            where: { id: mealId },
-            include: {
-                recipe: {
-                    select: {
-                        id: true,
-                        title: true,
-                        description: true,
-                        servings: true,
-                        prepTimeMinutes: true,
-                        cookTimeMinutes: true,
-                        difficulty: true,
-                        tags: true,
+            
+            // Re-fetch meal with updated alternatives
+            const mealWithAlternatives = await prisma.plannedMeal.findUnique({
+                where: { id: mealId },
+                select: {
+                    id: true,
+                    dayOfWeek: true,
+                    mealTime: true,
+                    mealType: true,
+                    mainDish: {
+                        select: {
+                            id: true,
+                            title: true,
+                            description: true,
+                            servings: true,
+                            prepTimeMinutes: true,
+                            cookTimeMinutes: true,
+                            difficulty: true,
+                            tags: true,
+                        },
                     },
-                },
-                mealAlternatives: {
-                    include: {
-                        recipe: {
-                            select: {
-                                id: true,
-                                title: true,
-                                servings: true,
+                    alternatives: {
+                        select: {
+                            id: true,
+                            alternativeDish: {
+                                select: {
+                                    id: true,
+                                    title: true,
+                                    servings: true,
+                                },
                             },
                         },
                     },
+                    weekPlan: {
+                        select: {
+                            weekStartDate: true,
+                        },
+                    },
                 },
-            },
-        });
+            });
+            
+            if (mealWithAlternatives) {
+                const weekStart = new Date(mealWithAlternatives.weekPlan.weekStartDate);
+                weekStart.setUTCHours(0, 0, 0, 0);
+                const mealDate = new Date(weekStart);
+                mealDate.setUTCDate(weekStart.getUTCDate() + mealWithAlternatives.dayOfWeek);
+                mealDate.setUTCHours(0, 0, 0, 0);
+                const mealDateStr = mealDate.toISOString().split('T')[0];
 
-        res.json(result);
+                const transformedMealWithAlternatives = {
+                    id: mealWithAlternatives.id,
+                    date: mealDateStr,
+                    meal_type: (mealWithAlternatives.mealType || 'dinner') as 'breakfast' | 'lunch' | 'dinner' | 'snack',
+                    meal_time: mealWithAlternatives.mealTime || null,
+                    recipe: mealWithAlternatives.mainDish ? {
+                        id: mealWithAlternatives.mainDish.id,
+                        title: mealWithAlternatives.mainDish.title,
+                        description: mealWithAlternatives.mainDish.description,
+                        servings: mealWithAlternatives.mainDish.servings,
+                        prep_time_minutes: mealWithAlternatives.mainDish.prepTimeMinutes,
+                        cook_time_minutes: mealWithAlternatives.mainDish.cookTimeMinutes,
+                        difficulty: mealWithAlternatives.mainDish.difficulty,
+                        tags: mealWithAlternatives.mainDish.tags,
+                    } : null,
+                    notes: null,
+                    mealAlternatives: mealWithAlternatives.alternatives
+                        .filter((alt) => alt.alternativeDish !== null)
+                        .map((alt) => ({
+                            id: alt.id,
+                            recipe: alt.alternativeDish ? {
+                                id: alt.alternativeDish.id,
+                                title: alt.alternativeDish.title,
+                                servings: alt.alternativeDish.servings,
+                            } : null,
+                        })),
+                };
+                
+                return res.json(transformedMealWithAlternatives);
+            }
+        }
+
+        res.json(transformedMeal);
     } catch (error) {
-        console.error('Update planned meal error:', error);
-        res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Fehler beim Aktualisieren der geplanten Mahlzeit' } });
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        const errorStack = error instanceof Error ? error.stack : 'No stack trace';
+        
+        console.error('❌ [PATCH /planned/:id] Error:', error);
+        console.error('❌ [PATCH /planned/:id] Error message:', errorMessage);
+        console.error('❌ [PATCH /planned/:id] Error stack:', errorStack);
+        
+        const errorResponse = {
+            error: {
+                code: 'INTERNAL_SERVER_ERROR',
+                message: 'Fehler beim Aktualisieren der geplanten Mahlzeit',
+                details: errorMessage,
+            }
+        };
+
+        if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV !== 'production') {
+            (errorResponse.error as any).stack = errorStack;
+        }
+
+        res.status(500).json(errorResponse);
     }
 });
 
