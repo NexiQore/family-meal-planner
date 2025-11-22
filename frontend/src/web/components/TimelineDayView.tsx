@@ -189,7 +189,9 @@ export default function TimelineDayView({
         const mouseY = e.clientY - rect.top;
         
         // Calculate position accounting for drag offset (where user clicked on card)
-        const adjustedY = mouseY - dragOffset;
+        // Use dragOffset if available, otherwise use 0 (center of card)
+        const offset = dragOffset || 0;
+        const adjustedY = mouseY - offset;
         const position = (adjustedY / rect.height) * 100;
         const clampedPosition = Math.max(0, Math.min(100, position));
         
@@ -208,7 +210,9 @@ export default function TimelineDayView({
         const mouseY = e.clientY - rect.top;
         
         // Calculate position accounting for drag offset
-        const adjustedY = mouseY - dragOffset;
+        // Use dragOffset if available, otherwise use 0 (center of card)
+        const offset = dragOffset || 0;
+        const adjustedY = mouseY - offset;
         const position = (adjustedY / rect.height) * 100;
         const clampedPosition = Math.max(0, Math.min(100, position));
         
