@@ -40,10 +40,10 @@ export default function WeekPlanScreen() {
 
     const { data: meals, isLoading, error } = usePlannedMeals(startDateStr, endDateStr);
 
-  const handleDateChange = useCallback((newStart: Date, newEnd: Date) => {
-    setStartDate(newStart);
-    setEndDate(newEnd);
-  }, []);
+    const handleDateChange = useCallback((newStart: Date, newEnd: Date) => {
+        setStartDate(newStart);
+        setEndDate(newEnd);
+    }, []);
 
     const handleMealClick = (meal: PlannedMeal) => {
         // Navigate to recipe detail screen (to be implemented)

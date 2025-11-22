@@ -49,21 +49,21 @@ export default function WeekCalendar({ meals, isLoading, onMealClick, onDateChan
     const [touchStart, setTouchStart] = useState<number | null>(null);
     const [touchEnd, setTouchEnd] = useState<number | null>(null);
 
-  useEffect(() => {
-    if (!onDateChange) return;
-    
-    const weekEnd = new Date(currentWeekStart);
-    weekEnd.setDate(weekEnd.getDate() + 6);
-    weekEnd.setHours(23, 59, 59, 999);
-    
-    // Use requestAnimationFrame to avoid infinite loops
-    const timeoutId = setTimeout(() => {
-      onDateChange(currentWeekStart, weekEnd);
-    }, 0);
-    
-    return () => clearTimeout(timeoutId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentWeekStart]);
+    useEffect(() => {
+        if (!onDateChange) return;
+
+        const weekEnd = new Date(currentWeekStart);
+        weekEnd.setDate(weekEnd.getDate() + 6);
+        weekEnd.setHours(23, 59, 59, 999);
+
+        // Use requestAnimationFrame to avoid infinite loops
+        const timeoutId = setTimeout(() => {
+            onDateChange(currentWeekStart, weekEnd);
+        }, 0);
+
+        return () => clearTimeout(timeoutId);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentWeekStart]);
 
     const getWeekDays = () => {
         const days = [];
@@ -237,57 +237,57 @@ export default function WeekCalendar({ meals, isLoading, onMealClick, onDateChan
                                 </Typography>
                             </Box>
 
-              {/* Meals */}
-              {dayMeals.length === 0 ? (
-                <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                  Keine Mahlzeit geplant
-                </Typography>
-              ) : (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                  {dayMeals.map((meal) => (
-                    <Box key={meal.id}>
-                      {meal.recipe ? (
-                        <>
-                          <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                            {meal.recipe.title}
-                          </Typography>
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1 }}>
-                            <Chip
-                              label={MEAL_TYPE_LABELS[meal.meal_type] || meal.meal_type}
-                              size="small"
-                              sx={{
-                                backgroundColor: MEAL_TYPE_COLORS[meal.meal_type] || '#757575',
-                                color: 'white',
-                                fontSize: '0.7rem',
-                              }}
-                            />
-                            {meal.recipe.tags?.slice(0, 3).map((tag, idx) => (
-                              <Chip key={idx} label={tag} size="small" variant="outlined" />
-                            ))}
-                          </Box>
-                          {meal.mealAlternatives && meal.mealAlternatives.length > 0 && (
-                            <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
-                              <SwapHorizIcon sx={{ fontSize: 16, color: '#FFB74D', mr: 0.5 }} />
-                              <Typography variant="caption" color="text.secondary">
-                                {meal.mealAlternatives.length} Alternative(n)
-                              </Typography>
-                            </Box>
-                          )}
-                          {meal.notes && (
-                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                              {meal.notes}
-                            </Typography>
-                          )}
-                        </>
-                      ) : (
-                        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                          Kein Rezept zugewiesen
-                        </Typography>
-                      )}
-                    </Box>
-                  ))}
-                </Box>
-              )}
+                            {/* Meals */}
+                            {dayMeals.length === 0 ? (
+                                <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                                    Keine Mahlzeit geplant
+                                </Typography>
+                            ) : (
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                                    {dayMeals.map((meal) => (
+                                        <Box key={meal.id}>
+                                            {meal.recipe ? (
+                                                <>
+                                                    <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+                                                        {meal.recipe.title}
+                                                    </Typography>
+                                                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1 }}>
+                                                        <Chip
+                                                            label={MEAL_TYPE_LABELS[meal.meal_type] || meal.meal_type}
+                                                            size="small"
+                                                            sx={{
+                                                                backgroundColor: MEAL_TYPE_COLORS[meal.meal_type] || '#757575',
+                                                                color: 'white',
+                                                                fontSize: '0.7rem',
+                                                            }}
+                                                        />
+                                                        {meal.recipe.tags?.slice(0, 3).map((tag, idx) => (
+                                                            <Chip key={idx} label={tag} size="small" variant="outlined" />
+                                                        ))}
+                                                    </Box>
+                                                    {meal.mealAlternatives && meal.mealAlternatives.length > 0 && (
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
+                                                            <SwapHorizIcon sx={{ fontSize: 16, color: '#FFB74D', mr: 0.5 }} />
+                                                            <Typography variant="caption" color="text.secondary">
+                                                                {meal.mealAlternatives.length} Alternative(n)
+                                                            </Typography>
+                                                        </Box>
+                                                    )}
+                                                    {meal.notes && (
+                                                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                                                            {meal.notes}
+                                                        </Typography>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                                                    Kein Rezept zugewiesen
+                                                </Typography>
+                                            )}
+                                        </Box>
+                                    ))}
+                                </Box>
+                            )}
                         </Paper>
                     );
                 })}

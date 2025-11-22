@@ -2,7 +2,6 @@
 
 import express from 'express';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
-import { checkTenantAccess } from '../middleware/tenantAccess';
 import { prisma } from '../utils/prisma';
 
 const router = express.Router();
@@ -22,7 +21,7 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
 
         const start = new Date(startDate);
         const end = new Date(endDate);
-        
+
         // Get week plans that overlap with the date range
         const weekPlans = await prisma.weekPlan.findMany({
             where: {
@@ -95,16 +94,16 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
                 const mealDate = new Date(weekStart);
                 mealDate.setDate(weekStart.getDate() + meal.dayOfWeek);
                 mealDate.setHours(0, 0, 0, 0);
-                
+
                 const mealDateStr = mealDate.toISOString().split('T')[0];
                 const mealDateObj = new Date(mealDateStr);
                 mealDateObj.setHours(0, 0, 0, 0);
-                
+
                 // Filter by date range
                 if (mealDateObj < start || mealDateObj > end) {
                     return null;
                 }
-                
+
                 return {
                     id: meal.id,
                     date: mealDateStr,
@@ -153,16 +152,24 @@ router.get('/planned/:id', authenticateToken, async (req: AuthRequest, res) => {
         const tenantId = req.user!.tenant_id;
         const mealId = req.params.id;
 
+        // Find meal through week plan to verify tenant access
         const plannedMeal = await prisma.plannedMeal.findFirst({
             where: {
                 id: mealId,
-                tenantId,
+                weekPlan: {
+                    tenantId,
+                },
             },
             include: {
-                recipe: true,
-                mealAlternatives: {
+                mainDish: true,
+                alternatives: {
                     include: {
-                        recipe: true,
+                        alternativeDish: true,
+                    },
+                },
+                weekPlan: {
+                    select: {
+                        weekStartDate: true,
                     },
                 },
             },
@@ -299,11 +306,13 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
         const mealId = req.params.id;
         const { date, meal_type, recipe_id, notes, alternatives } = req.body;
 
-        // Verify meal exists and belongs to tenant
+        // Verify meal exists and belongs to tenant through week plan
         const existingMeal = await prisma.plannedMeal.findFirst({
             where: {
                 id: mealId,
-                tenantId,
+                weekPlan: {
+                    tenantId,
+                },
             },
         });
 
@@ -439,11 +448,13 @@ router.delete('/planned/:id', authenticateToken, async (req: AuthRequest, res) =
         const tenantId = req.user!.tenant_id;
         const mealId = req.params.id;
 
-        // Verify meal exists and belongs to tenant
+        // Verify meal exists and belongs to tenant through week plan
         const existingMeal = await prisma.plannedMeal.findFirst({
             where: {
                 id: mealId,
-                tenantId,
+                weekPlan: {
+                    tenantId,
+                },
             },
         });
 

@@ -23,12 +23,12 @@ export interface MealAlternative {
 }
 
 export interface PlannedMeal {
-  id: string;
-  date: string;
-  meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
-  recipe: Recipe | null;
-  notes?: string | null;
-  mealAlternatives?: MealAlternative[];
+    id: string;
+    date: string;
+    meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+    recipe: Recipe | null;
+    notes?: string | null;
+    mealAlternatives?: MealAlternative[];
 }
 
 export interface CreatePlannedMealRequest {
