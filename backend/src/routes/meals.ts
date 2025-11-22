@@ -19,22 +19,46 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
             });
         }
 
-        const start = new Date(startDate);
-        const end = new Date(endDate);
-
-        // Normalize dates to start of day
-        start.setHours(0, 0, 0, 0);
-        end.setHours(23, 59, 59, 999);
+        let start: Date;
+        let end: Date;
+        
+        try {
+            start = new Date(startDate);
+            end = new Date(endDate);
+            
+            // Normalize dates to start of day
+            start.setHours(0, 0, 0, 0);
+            end.setHours(23, 59, 59, 999);
+            
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+                throw new Error(`Invalid date format: startDate=${startDate}, endDate=${endDate}`);
+            }
+        } catch (dateError) {
+            console.error('[GET /planned] Date parsing error:', dateError);
+            return res.status(400).json({
+                error: {
+                    code: 'VALIDATION_ERROR',
+                    message: 'Ungültiges Datumsformat',
+                    details: dateError instanceof Error ? dateError.message : String(dateError)
+                }
+            });
+        }
 
         console.log(`[GET /planned] Query params: startDate=${startDate}, endDate=${endDate}, tenantId=${tenantId}`);
         console.log(`[GET /planned] Parsed dates: start=${start.toISOString()}, end=${end.toISOString()}`);
 
         // Get week plans that overlap with the date range
-        const weekPlans = await prisma.weekPlan.findMany({
-            where: {
-                tenantId,
-            },
-        });
+        let weekPlans;
+        try {
+            weekPlans = await prisma.weekPlan.findMany({
+                where: {
+                    tenantId,
+                },
+            });
+        } catch (dbError) {
+            console.error('[GET /planned] Database error fetching week plans:', dbError);
+            throw dbError;
+        }
 
         console.log(`[GET /planned] Found ${weekPlans.length} week plans for tenant`);
 
@@ -64,7 +88,9 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
         console.log(`[GET /planned] Querying planned meals for week plan IDs: ${relevantWeekPlanIds.join(', ')}`);
 
         // Get planned meals from relevant week plans
-        const plannedMeals = await prisma.plannedMeal.findMany({
+        let plannedMeals;
+        try {
+            plannedMeals = await prisma.plannedMeal.findMany({
             where: {
                 weekPlanId: {
                     in: relevantWeekPlanIds,
@@ -103,7 +129,11 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
             orderBy: {
                 dayOfWeek: 'asc',
             },
-        });
+            });
+        } catch (dbError) {
+            console.error('[GET /planned] Database error fetching planned meals:', dbError);
+            throw dbError;
+        }
 
         console.log(`[GET /planned] Found ${plannedMeals.length} planned meals`);
 
