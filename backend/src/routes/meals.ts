@@ -489,6 +489,15 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
         }
         if (notes !== undefined) updateData.notes = notes || null;
 
+        // Check if there's anything to update
+        if (Object.keys(updateData).length === 0) {
+            return res.status(400).json({
+                error: { code: 'VALIDATION_ERROR', message: 'Keine Daten zum Aktualisieren bereitgestellt' },
+            });
+        }
+
+        console.log(`[PATCH /planned/:id] Updating meal ${mealId} with:`, JSON.stringify(updateData, null, 2));
+
         // Update meal
         const updatedMeal = await prisma.plannedMeal.update({
             where: { id: mealId },
