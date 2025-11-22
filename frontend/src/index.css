@@ -1,0 +1,69 @@
+/* Family Meal Planner - Global Styles */
+
+:root {
+  /* Colors - From PRD Section 18.1 */
+  --color-primary: #66BB6A;
+  --color-primary-dark: #4CAF50;
+  --color-primary-light: #A5D6A7;
+  --color-secondary: #FFB74D;
+  --color-success: #66BB6A;
+  --color-warning: #FFB74D;
+  --color-error: #EF5350;
+  --color-info: #42A5F5;
+  --color-background: #FFFFFF;
+  --color-background-secondary: #F8F9FA;
+  --color-text-primary: #37474F;
+  --color-text-secondary: #78909C;
+  --color-border: #E3F2FD;
+  
+  /* Typography - From PRD Section 18.2 */
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-size-h1: 2.25rem;
+  --font-size-h2: 1.75rem;
+  --font-size-h3: 1.375rem;
+  --font-size-body: 1rem;
+  --line-height-body: 1.6;
+  
+  /* Spacing - From PRD Section 18.3 */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  
+  /* Border Radius */
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  
+  /* Shadows */
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Mobile-first responsive */
+@media (max-width: 768px) {
+  body {
+    font-size: 16px; /* Prevent zoom on iOS */
+  }
+}
+
