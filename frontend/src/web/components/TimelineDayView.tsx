@@ -140,18 +140,15 @@ export default function TimelineDayView({
         setDraggedMeal(meal);
         e.dataTransfer.effectAllowed = 'move';
         
-        // Store initial mouse position
+        // Store initial mouse position relative to timeline
         if (timelineRef.current) {
             const rect = timelineRef.current.getBoundingClientRect();
             const y = e.clientY - rect.top;
             setMouseY(y);
             
-            // Set initial drag position based on mouse
-            const position = (y / rect.height) * 100;
-            const clampedPosition = Math.max(0, Math.min(100, position));
-            const snappedTime = positionToTime(clampedPosition);
-            const snappedPosition = timeToPosition(snappedTime);
-            setDragPosition(snappedPosition);
+            // Set initial drag position based on current meal time
+            const currentPosition = getMealPosition(meal.meal_time);
+            setDragPosition(currentPosition);
         }
         
         // Make drag image invisible
@@ -549,25 +546,24 @@ export default function TimelineDayView({
                     {/* Meals positioned on timeline */}
                     {sortedMeals.map((meal) => {
                         const isDragging = draggedMeal?.id === meal.id;
-                        // If dragging, position card at mouse Y position, otherwise use calculated position
-                        let position: number;
-                        let topStyle: string;
+                        const position = getMealPosition(meal.meal_time);
                         
+                        // If dragging, position card at mouse Y position
+                        let topStyle: string;
                         if (isDragging && mouseY !== null && timelineRef.current) {
-                            // Position card at mouse cursor
+                            // Position card at mouse cursor (relative to timeline container)
                             const rect = timelineRef.current.getBoundingClientRect();
                             const relativeY = mouseY - rect.top;
-                            topStyle = `${relativeY}px`;
-                            position = dragPosition || getMealPosition(meal.meal_time);
+                            // Offset by half card height to center on cursor
+                            topStyle = `${relativeY - 30}px`; // Approximate half card height
                         } else {
-                            position = getMealPosition(meal.meal_time);
                             topStyle = `${position}%`;
                         }
                         
                         return (
                             <Paper
                                 key={meal.id}
-                                draggable
+                                draggable={!isDragging}
                                 onDragStart={(e) => handleDragStart(e, meal)}
                                 onDragEnd={handleDragEnd}
                                 elevation={isDragging ? 8 : 2}
@@ -575,7 +571,7 @@ export default function TimelineDayView({
                                     position: 'absolute',
                                     left: 60,
                                     right: 16,
-                                    top: isDragging && mouseY !== null ? topStyle : `${position}%`,
+                                    top: topStyle,
                                     p: 1.5,
                                     mb: 1,
                                     cursor: isDragging ? 'grabbing' : 'grab',
@@ -585,7 +581,6 @@ export default function TimelineDayView({
                                     opacity: isDragging ? 0.9 : 1,
                                     transform: isDragging ? 'scale(1.05)' : 'none',
                                     zIndex: isDragging ? 20 : 1,
-                                    pointerEvents: isDragging ? 'none' : 'auto',
                                     '&:hover': {
                                         transform: isDragging ? 'scale(1.05)' : 'translateX(4px)',
                                         boxShadow: isDragging ? 8 : 4,
