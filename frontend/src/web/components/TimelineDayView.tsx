@@ -1,0 +1,467 @@
+// Timeline Day View Component - Shows meals on a timeline from 06:00 to 24:00
+
+import { useState, useEffect, useRef } from 'react';
+import {
+    Box,
+    Paper,
+    Typography,
+    Chip,
+    IconButton,
+    CircularProgress,
+} from '@mui/material';
+import ArrowBackIosIcon from '@mui/icons-material/ArrowBackIos';
+import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import { PlannedMeal } from '../../shared/api/mealApi';
+
+interface TimelineDayViewProps {
+    meals: PlannedMeal[];
+    isLoading?: boolean;
+    onMealClick?: (meal: PlannedMeal) => void;
+    onDateChange?: (date: Date) => void;
+    onWeekChange?: (weekStart: Date) => void;
+}
+
+const DAY_NAMES_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const DAY_NAMES = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+const MEAL_TYPE_LABELS: Record<string, string> = {
+    breakfast: 'Frühstück',
+    lunch: 'Mittagessen',
+    dinner: 'Abendessen',
+    snack: 'Snack',
+};
+
+const MEAL_TYPE_COLORS: Record<string, string> = {
+    breakfast: '#FFB74D',
+    lunch: '#66BB6A',
+    dinner: '#42A5F5',
+    snack: '#AB47BC',
+};
+
+// Generate time slots from 06:00 to 24:00
+const generateTimeSlots = () => {
+    const slots = [];
+    for (let hour = 6; hour <= 24; hour++) {
+        slots.push(`${hour.toString().padStart(2, '0')}:00`);
+    }
+    return slots;
+};
+
+const TIME_SLOTS = generateTimeSlots();
+
+export default function TimelineDayView({ 
+    meals, 
+    isLoading, 
+    onMealClick, 
+    onDateChange,
+    onWeekChange 
+}: TimelineDayViewProps) {
+    const [currentDate, setCurrentDate] = useState<Date>(() => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return today;
+    });
+
+    const [currentWeekStart, setCurrentWeekStart] = useState<Date>(() => {
+        const today = new Date();
+        const dayOfWeek = today.getDay();
+        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        const monday = new Date(today);
+        monday.setDate(today.getDate() + diff);
+        monday.setHours(0, 0, 0, 0);
+        return monday;
+    });
+
+    const timelineRef = useRef<HTMLDivElement>(null);
+    const [touchStart, setTouchStart] = useState<number | null>(null);
+    const [touchEnd, setTouchEnd] = useState<number | null>(null);
+
+    // Group meals by date
+    const mealsByDate = meals.reduce((acc, meal) => {
+        const date = meal.date;
+        if (!acc[date]) {
+            acc[date] = [];
+        }
+        acc[date].push(meal);
+        return acc;
+    }, {} as Record<string, PlannedMeal[]>);
+
+    // Get current day's meals
+    const currentDateStr = currentDate.toISOString().split('T')[0];
+    const currentDayMeals = mealsByDate[currentDateStr] || [];
+
+    // Sort meals by meal_time
+    const sortedMeals = [...currentDayMeals].sort((a, b) => {
+        if (!a.meal_time && !b.meal_time) return 0;
+        if (!a.meal_time) return 1;
+        if (!b.meal_time) return -1;
+        return a.meal_time.localeCompare(b.meal_time);
+    });
+
+    // Calculate position for meal on timeline
+    const getMealPosition = (mealTime: string | null | undefined): number => {
+        if (!mealTime) return 0;
+        const [hours, minutes] = mealTime.split(':').map(Number);
+        const totalMinutes = hours * 60 + minutes;
+        const startMinutes = 6 * 60; // 06:00
+        const endMinutes = 24 * 60; // 24:00
+        const totalRange = endMinutes - startMinutes;
+        const position = ((totalMinutes - startMinutes) / totalRange) * 100;
+        return Math.max(0, Math.min(100, position));
+    };
+
+    // Get week days
+    const getWeekDays = () => {
+        const days = [];
+        for (let i = 0; i < 7; i++) {
+            const date = new Date(currentWeekStart);
+            date.setDate(currentWeekStart.getDate() + i);
+            days.push(date);
+        }
+        return days;
+    };
+
+    const weekDays = getWeekDays();
+    const currentDayIndex = weekDays.findIndex(
+        (d) => d.toISOString().split('T')[0] === currentDateStr
+    );
+
+    // Scroll to current time on mount
+    useEffect(() => {
+        if (timelineRef.current && sortedMeals.length > 0) {
+            const now = new Date();
+            const currentHour = now.getHours();
+            const scrollPosition = ((currentHour - 6) / 18) * timelineRef.current.scrollHeight;
+            timelineRef.current.scrollTop = Math.max(0, scrollPosition - 200);
+        }
+    }, [sortedMeals.length, currentDateStr]);
+
+    const handlePreviousDay = () => {
+        const prevDate = new Date(currentDate);
+        prevDate.setDate(prevDate.getDate() - 1);
+        prevDate.setHours(0, 0, 0, 0);
+        setCurrentDate(prevDate);
+        onDateChange?.(prevDate);
+    };
+
+    const handleNextDay = () => {
+        const nextDate = new Date(currentDate);
+        nextDate.setDate(nextDate.getDate() + 1);
+        nextDate.setHours(0, 0, 0, 0);
+        setCurrentDate(nextDate);
+        onDateChange?.(nextDate);
+    };
+
+    const handlePreviousWeek = () => {
+        const prevWeek = new Date(currentWeekStart);
+        prevWeek.setDate(prevWeek.getDate() - 7);
+        setCurrentWeekStart(prevWeek);
+        setCurrentDate(prevWeek);
+        onWeekChange?.(prevWeek);
+        onDateChange?.(prevWeek);
+    };
+
+    const handleNextWeek = () => {
+        const nextWeek = new Date(currentWeekStart);
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        setCurrentWeekStart(nextWeek);
+        setCurrentDate(nextWeek);
+        onWeekChange?.(nextWeek);
+        onDateChange?.(nextWeek);
+    };
+
+    const handleDayClick = (date: Date) => {
+        setCurrentDate(date);
+        onDateChange?.(date);
+    };
+
+    const handleTouchStart = (e: React.TouchEvent) => {
+        setTouchEnd(null);
+        setTouchStart(e.targetTouches[0].clientX);
+    };
+
+    const handleTouchMove = (e: React.TouchEvent) => {
+        setTouchEnd(e.targetTouches[0].clientX);
+    };
+
+    const handleTouchEnd = () => {
+        if (!touchStart || !touchEnd) return;
+
+        const distance = touchStart - touchEnd;
+        const minSwipeDistance = 50;
+
+        if (distance > minSwipeDistance) {
+            handleNextDay();
+        } else if (distance < -minSwipeDistance) {
+            handlePreviousDay();
+        }
+    };
+
+    const formatDate = (date: Date) => {
+        return date.toLocaleDateString('de-DE', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        });
+    };
+
+    if (isLoading) {
+        return (
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px' }}>
+                <CircularProgress />
+            </Box>
+        );
+    }
+
+    return (
+        <Box
+            sx={{
+                position: 'relative',
+                minHeight: '100vh',
+                backgroundColor: '#f5f5f5',
+                touchAction: 'pan-y', // Enable vertical scrolling, horizontal swipe
+            }}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+        >
+            {/* Week Overview Header */}
+            <Paper
+                elevation={2}
+                sx={{
+                    position: 'sticky',
+                    top: 0,
+                    zIndex: 20,
+                    p: 1,
+                    backgroundColor: '#fff',
+                }}
+            >
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                    <IconButton onClick={handlePreviousWeek} size="small">
+                        <ArrowBackIosIcon fontSize="small" />
+                    </IconButton>
+                    <Typography variant="body2" color="text.secondary">
+                        {currentWeekStart.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} -{' '}
+                        {new Date(currentWeekStart.getTime() + 6 * 24 * 60 * 60 * 1000).toLocaleDateString('de-DE', {
+                            day: '2-digit',
+                            month: '2-digit',
+                        })}
+                    </Typography>
+                    <IconButton onClick={handleNextWeek} size="small">
+                        <ArrowForwardIosIcon fontSize="small" />
+                    </IconButton>
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-around', gap: 0.5 }}>
+                    {weekDays.map((day, index) => {
+                        const dayStr = day.toISOString().split('T')[0];
+                        const isToday = dayStr === new Date().toISOString().split('T')[0];
+                        const isSelected = dayStr === currentDateStr;
+                        const dayMeals = mealsByDate[dayStr] || [];
+                        
+                        return (
+                            <Box
+                                key={index}
+                                onClick={() => handleDayClick(day)}
+                                sx={{
+                                    flex: 1,
+                                    textAlign: 'center',
+                                    p: 1,
+                                    borderRadius: 1,
+                                    cursor: 'pointer',
+                                    backgroundColor: isSelected ? '#4CAF50' : 'transparent',
+                                    color: isSelected ? '#fff' : isToday ? '#4CAF50' : 'text.primary',
+                                    fontWeight: isSelected || isToday ? 'bold' : 'normal',
+                                    border: isToday && !isSelected ? '2px solid #4CAF50' : 'none',
+                                    '&:hover': {
+                                        backgroundColor: isSelected ? '#4CAF50' : '#f0f0f0',
+                                    },
+                                }}
+                            >
+                                <Typography variant="caption" sx={{ display: 'block', fontSize: '0.7rem' }}>
+                                    {DAY_NAMES_SHORT[index]}
+                                </Typography>
+                                <Typography variant="body2" sx={{ fontSize: '0.85rem' }}>
+                                    {day.getDate()}
+                                </Typography>
+                                {dayMeals.length > 0 && (
+                                    <Box
+                                        sx={{
+                                            width: 4,
+                                            height: 4,
+                                            borderRadius: '50%',
+                                            backgroundColor: isSelected ? '#fff' : '#4CAF50',
+                                            mx: 'auto',
+                                            mt: 0.5,
+                                        }}
+                                    />
+                                )}
+                            </Box>
+                        );
+                    })}
+                </Box>
+            </Paper>
+
+            {/* Date Navigation Header */}
+            <Paper
+                elevation={1}
+                sx={{
+                    position: 'sticky',
+                    top: 80,
+                    zIndex: 10,
+                    p: 2,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#fff',
+                }}
+            >
+                <IconButton onClick={handlePreviousDay} size="small">
+                    <ArrowBackIosIcon />
+                </IconButton>
+                <Box sx={{ textAlign: 'center', flex: 1 }}>
+                    <Typography variant="h6" fontWeight="bold">
+                        {DAY_NAMES[currentDate.getDay() === 0 ? 6 : currentDate.getDay() - 1]}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                        {formatDate(currentDate)}
+                    </Typography>
+                </Box>
+                <IconButton onClick={handleNextDay} size="small">
+                    <ArrowForwardIosIcon />
+                </IconButton>
+            </Paper>
+
+            {/* Timeline View */}
+            <Box
+                ref={timelineRef}
+                sx={{
+                    height: 'calc(100vh - 200px)',
+                    overflowY: 'auto',
+                    position: 'relative',
+                    p: 2,
+                }}
+            >
+                {/* Time slots */}
+                <Box sx={{ position: 'relative', minHeight: '2000px' }}>
+                    {TIME_SLOTS.map((time, index) => (
+                        <Box
+                            key={time}
+                            sx={{
+                                position: 'absolute',
+                                left: 0,
+                                right: 0,
+                                top: `${(index / TIME_SLOTS.length) * 100}%`,
+                                borderTop: '1px solid #e0e0e0',
+                                height: '1px',
+                            }}
+                        >
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    position: 'absolute',
+                                    left: 0,
+                                    top: -8,
+                                    color: 'text.secondary',
+                                    fontSize: '0.7rem',
+                                }}
+                            >
+                                {time}
+                            </Typography>
+                        </Box>
+                    ))}
+
+                    {/* Meals positioned on timeline */}
+                    {sortedMeals.map((meal) => {
+                        const position = getMealPosition(meal.meal_time);
+                        return (
+                            <Paper
+                                key={meal.id}
+                                elevation={2}
+                                sx={{
+                                    position: 'absolute',
+                                    left: 60,
+                                    right: 16,
+                                    top: `${position}%`,
+                                    p: 1.5,
+                                    mb: 1,
+                                    cursor: 'pointer',
+                                    transition: 'transform 0.2s, box-shadow 0.2s',
+                                    backgroundColor: '#fff',
+                                    borderLeft: `4px solid ${MEAL_TYPE_COLORS[meal.meal_type] || '#757575'}`,
+                                    '&:hover': {
+                                        transform: 'translateX(4px)',
+                                        boxShadow: 4,
+                                    },
+                                }}
+                                onClick={() => onMealClick?.(meal)}
+                            >
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 0.5 }}>
+                                    <Box sx={{ flex: 1 }}>
+                                        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+                                            {meal.recipe?.title || 'Kein Rezept'}
+                                        </Typography>
+                                        {meal.meal_time && (
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                                                <AccessTimeIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+                                                <Typography variant="caption" color="text.secondary">
+                                                    {meal.meal_time}
+                                                </Typography>
+                                            </Box>
+                                        )}
+                                        {meal.recipe?.description && (
+                                            <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
+                                                {meal.recipe.description}
+                                            </Typography>
+                                        )}
+                                    </Box>
+                                    <Chip
+                                        label={MEAL_TYPE_LABELS[meal.meal_type] || meal.meal_type}
+                                        size="small"
+                                        sx={{
+                                            backgroundColor: MEAL_TYPE_COLORS[meal.meal_type] || '#757575',
+                                            color: 'white',
+                                            fontSize: '0.65rem',
+                                            height: 20,
+                                            ml: 1,
+                                        }}
+                                    />
+                                </Box>
+
+                                {meal.mealAlternatives && meal.mealAlternatives.length > 0 && (
+                                    <Box sx={{ mt: 1, pt: 0.5, borderTop: '1px solid #e0e0e0' }}>
+                                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                                            Alternativen:
+                                        </Typography>
+                                        {meal.mealAlternatives.map((alt) => (
+                                            <Typography key={alt.id} variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.7rem' }}>
+                                                • {alt.recipe?.title || 'Kein Rezept'}
+                                            </Typography>
+                                        ))}
+                                    </Box>
+                                )}
+                            </Paper>
+                        );
+                    })}
+
+                    {sortedMeals.length === 0 && (
+                        <Box
+                            sx={{
+                                position: 'absolute',
+                                top: '50%',
+                                left: '50%',
+                                transform: 'translate(-50%, -50%)',
+                                textAlign: 'center',
+                            }}
+                        >
+                            <Typography variant="body1" color="text.secondary">
+                                Keine Mahlzeiten für diesen Tag geplant
+                            </Typography>
+                        </Box>
+                    )}
+                </Box>
+            </Box>
+        </Box>
+    );
+}
+

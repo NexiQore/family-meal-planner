@@ -154,11 +154,28 @@ export async function createWeekPlanFromLLM(
       mainDishId = recipe.id;
     }
     
+    // Determine meal type from meal_time
+    let mealType: string | null = null;
+    if (day.meal_time) {
+      const hour = parseInt(day.meal_time.split(':')[0]);
+      if (hour >= 6 && hour < 11) {
+        mealType = 'breakfast';
+      } else if (hour >= 11 && hour < 15) {
+        mealType = 'lunch';
+      } else if (hour >= 15 && hour < 22) {
+        mealType = 'dinner';
+      } else {
+        mealType = 'snack';
+      }
+    }
+    
     // Create planned meal
     const plannedMeal = await prisma.plannedMeal.create({
       data: {
         weekPlanId,
         dayOfWeek: day.day_of_week,
+        mealTime: day.meal_time || null,
+        mealType: mealType || 'dinner', // Default to dinner if no time specified
         mainDishId,
         tags: [],
         status: 'planned',

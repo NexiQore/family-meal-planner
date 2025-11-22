@@ -91,44 +91,50 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
         let plannedMeals;
         try {
             plannedMeals = await prisma.plannedMeal.findMany({
-                where: {
-                    weekPlanId: {
-                        in: relevantWeekPlanIds,
+            where: {
+                weekPlanId: {
+                    in: relevantWeekPlanIds,
+                },
+            },
+            select: {
+                id: true,
+                dayOfWeek: true,
+                mealTime: true,
+                mealType: true,
+                mainDish: {
+                    select: {
+                        id: true,
+                        title: true,
+                        description: true,
+                        servings: true,
+                        prepTimeMinutes: true,
+                        cookTimeMinutes: true,
+                        difficulty: true,
+                        tags: true,
                     },
                 },
-                include: {
-                    mainDish: {
-                        select: {
-                            id: true,
-                            title: true,
-                            description: true,
-                            servings: true,
-                            prepTimeMinutes: true,
-                            cookTimeMinutes: true,
-                            difficulty: true,
-                            tags: true,
-                        },
-                    },
-                    alternatives: {
-                        include: {
-                            alternativeDish: {
-                                select: {
-                                    id: true,
-                                    title: true,
-                                    servings: true,
-                                },
+                alternatives: {
+                    select: {
+                        id: true,
+                        alternativeDish: {
+                            select: {
+                                id: true,
+                                title: true,
+                                servings: true,
                             },
                         },
                     },
-                    weekPlan: {
-                        select: {
-                            weekStartDate: true,
-                        },
+                },
+                weekPlan: {
+                    select: {
+                        weekStartDate: true,
                     },
                 },
-                orderBy: {
-                    dayOfWeek: 'asc',
-                },
+            },
+            orderBy: [
+                { dayOfWeek: 'asc' },
+                { mealTime: 'asc' },
+            ],
             });
         } catch (dbError) {
             console.error('[GET /planned] Database error fetching planned meals:', dbError);
@@ -142,6 +148,8 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
             .map((meal: {
                 id: string;
                 dayOfWeek: number;
+                mealTime: string | null;
+                mealType: string | null;
                 mainDish: any;
                 alternatives: Array<{ id: string; alternativeDish: any }>;
                 weekPlan: { weekStartDate: Date };
@@ -171,7 +179,8 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
                     return {
                         id: meal.id,
                         date: mealDateStr,
-                        meal_type: 'dinner' as const, // Default, as schema doesn't have meal_type
+                        meal_type: (meal.mealType || 'dinner') as 'breakfast' | 'lunch' | 'dinner' | 'snack',
+                        meal_time: meal.mealTime || null,
                         recipe: meal.mainDish ? {
                             id: meal.mainDish.id,
                             title: meal.mainDish.title,
@@ -249,11 +258,33 @@ router.get('/planned/:id', authenticateToken, async (req: AuthRequest, res) => {
                     tenantId,
                 },
             },
-            include: {
-                mainDish: true,
+            select: {
+                id: true,
+                dayOfWeek: true,
+                mealTime: true,
+                mealType: true,
+                mainDish: {
+                    select: {
+                        id: true,
+                        title: true,
+                        description: true,
+                        servings: true,
+                        prepTimeMinutes: true,
+                        cookTimeMinutes: true,
+                        difficulty: true,
+                        tags: true,
+                    },
+                },
                 alternatives: {
-                    include: {
-                        alternativeDish: true,
+                    select: {
+                        id: true,
+                        alternativeDish: {
+                            select: {
+                                id: true,
+                                title: true,
+                                servings: true,
+                            },
+                        },
                     },
                 },
                 weekPlan: {

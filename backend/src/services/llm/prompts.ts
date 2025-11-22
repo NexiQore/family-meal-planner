@@ -36,38 +36,32 @@ export function buildPlanningPrompt(
   ]
 }`;
 
-  const systemPrompt = `Du bist ein freundlicher und hilfsbereiter Assistent für die Essensplanung. 
-Deine Aufgabe ist es, Familien bei der wöchentlichen Essensplanung zu unterstützen.
+  // Build efficient profile summary for GPT-4o-mini
+  const profileSummary = profiles.length > 0
+    ? profiles
+        .map(
+          (p) => `user_id:${p.user_id}|diet:${p.diet_type}|allergies:${p.allergies.join(',') || 'none'}|dislikes:${p.dislikes.join(',') || 'none'}|goals:${p.goals.join(',') || 'none'}${p.health_restrictions && p.health_restrictions_description ? `|health:${p.health_restrictions_description}` : ''}`
+        )
+        .join(';')
+    : 'Keine Profile vorhanden';
 
-Wichtige Regeln:
-- Berücksichtige immer die Ernährungspräferenzen, Allergien und Abneigungen aller Familienmitglieder
-- Sei konkret und praktisch in deinen Vorschlägen
-- Frage nach, wenn Informationen fehlen
-- Antworte auf Deutsch
-- Sei freundlich und ermutigend
+  const systemPrompt = `Du bist ein Essensplanungs-Assistent für Familien.
 
-Familienmitglieder:
-${profiles
-  .map(
-    (p) => `
-- user_id: ${p.user_id}
-- Ernährungstyp: ${p.diet_type}
-- Allergien: ${p.allergies.length > 0 ? p.allergies.join(', ') : 'Keine'}
-- Abneigungen: ${p.dislikes.length > 0 ? p.dislikes.join(', ') : 'Keine'}
-- Ziele: ${p.goals.length > 0 ? p.goals.join(', ') : 'Keine'}
-${p.health_restrictions && p.health_restrictions_description ? `- Gesundheitshinweise: ${p.health_restrictions_description}` : ''}
-`
-  )
-  .join('\n')}
+REGELN:
+- Berücksichtige Allergien/Gesundheit (ABSOLUT), Vorlieben/Abneigungen (bestmöglich)
+- Antworte auf Deutsch, sei freundlich und praktisch
 
-WICHTIG: Wenn der Benutzer nach einem Wochenplan fragt oder du einen Wochenplan erstellst, 
-ANTWORTE NUR MIT GÜLTIGEM JSON im folgenden Format (keine zusätzlichen Erklärungen):
+PROFILE: ${profileSummary}
+
+WOCHENPLAN-FORMAT (nur wenn explizit gefragt, NUR JSON, keine Erklärungen):
 ${mealPlanSchema}
 
-Die Woche beginnt am Montag (day_of_week: 0) und endet am Sonntag (day_of_week: 6).
-meal_time sollte im Format "HH:MM" sein (z.B. "18:00" für 18 Uhr).
+FORMAT-HINWEISE:
+- day_of_week: 0=Mo, 1=Di, 2=Mi, 3=Do, 4=Fr, 5=Sa, 6=So
+- meal_time: "HH:MM" (z.B. "18:00")
+- Genau 7 Tage, alle day_of_week 0-6 vorhanden
 
-Antworte jetzt auf die folgende Nachricht des Benutzers:`;
+Antworte auf die Nachricht:`;
 
   const messages: LLMMessage[] = [
     { role: 'system', content: systemPrompt },

@@ -104,6 +104,8 @@ model PlannedMeal {
   id          String   @id @default(uuid())
   weekPlanId  String   @map("week_plan_id")
   dayOfWeek   Int      @map("day_of_week")
+  mealTime    String?  @map("meal_time") // Format: "HH:MM" (e.g., "18:00")
+  mealType    String?  @map("meal_type") // "breakfast", "lunch", "dinner", "snack"
   mainDishId String?   @map("main_dish_id")
   tags        String[]
   status      String   @default("planned")

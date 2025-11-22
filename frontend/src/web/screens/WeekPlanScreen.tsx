@@ -17,6 +17,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { usePlannedMeals } from '../../shared/hooks/useMeals';
 import WeekCalendar from '../components/WeekCalendar';
 import DayView from '../components/DayView';
+import TimelineDayView from '../components/TimelineDayView';
 import { PlannedMeal } from '../../shared/api/mealApi';
 
 export default function WeekPlanScreen() {
@@ -122,12 +123,19 @@ export default function WeekPlanScreen() {
                         </Button>
                     </Box>
                 ) : (
-                <DayView
-                    meals={meals || []}
-                    isLoading={isLoading}
-                    onMealClick={handleMealClick}
-                    onDateChange={handleDateChange}
-                />
+                    <TimelineDayView
+                        meals={meals || []}
+                        isLoading={isLoading}
+                        onMealClick={handleMealClick}
+                        onDateChange={handleDateChange}
+                        onWeekChange={(weekStart) => {
+                            const weekEnd = new Date(weekStart);
+                            weekEnd.setDate(weekEnd.getDate() + 6);
+                            weekEnd.setHours(23, 59, 59, 999);
+                            setStartDate(weekStart);
+                            setEndDate(weekEnd);
+                        }}
+                    />
                 )}
             </Paper>
         </Container>
