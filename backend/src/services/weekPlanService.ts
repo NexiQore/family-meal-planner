@@ -6,6 +6,7 @@ import { prisma } from '../utils/prisma';
 export interface LLMMealPlanDay {
   day: string;
   day_of_week: number; // 0 = Monday, 6 = Sunday
+  meal_time?: string; // Format: "HH:MM" (e.g., "18:00")
   mainDish: {
     title: string;
     description?: string;

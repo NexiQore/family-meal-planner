@@ -20,6 +20,7 @@ model Tenant {
   shoppingLists ShoppingList[]
   chatThreads   ChatThread[]
   chatMessages  ChatMessage[]
+  recipes       Recipe[]
   
   @@map("tenants")
 }
@@ -134,6 +135,7 @@ model MealAlternative {
 
 model Recipe {
   id                String   @id @default(uuid())
+  tenantId          String   @map("tenant_id")
   title             String
   description       String?  @db.Text
   servings          Int      @default(4)
@@ -145,9 +147,11 @@ model Recipe {
   tags              String[]
   createdAt         DateTime @default(now()) @map("created_at")
   
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   plannedMeals      PlannedMeal[]
   mealAlternatives  MealAlternative[]
   
+  @@index([tenantId])
   @@index([tags])
   @@map("recipes")
 }

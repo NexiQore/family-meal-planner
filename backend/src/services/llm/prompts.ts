@@ -8,6 +8,34 @@ export function buildPlanningPrompt(
   profiles: AnonymizedProfile[],
   chatHistory: LLMMessage[]
 ): LLMMessage[] {
+  const mealPlanSchema = `{
+  "weekPlan": [
+    {
+      "day": "Montag",
+      "day_of_week": 0,
+      "meal_time": "18:00",
+      "mainDish": {
+        "title": "Rezeptname",
+        "description": "Kurze Beschreibung",
+        "ingredients": [
+          {"name": "Zutat", "amount": "500", "unit": "g"}
+        ]
+      },
+      "alternatives": [
+        {
+          "user_id": "user-uuid",
+          "alternativeDish": {
+            "title": "Alternatives Rezept",
+            "description": "Beschreibung",
+            "ingredients": []
+          },
+          "reason": "Grund für Alternative"
+        }
+      ]
+    }
+  ]
+}`;
+
   const systemPrompt = `Du bist ein freundlicher und hilfsbereiter Assistent für die Essensplanung. 
 Deine Aufgabe ist es, Familien bei der wöchentlichen Essensplanung zu unterstützen.
 
@@ -22,6 +50,7 @@ Familienmitglieder:
 ${profiles
   .map(
     (p) => `
+- user_id: ${p.user_id}
 - Ernährungstyp: ${p.diet_type}
 - Allergien: ${p.allergies.length > 0 ? p.allergies.join(', ') : 'Keine'}
 - Abneigungen: ${p.dislikes.length > 0 ? p.dislikes.join(', ') : 'Keine'}
@@ -30,6 +59,13 @@ ${p.health_restrictions && p.health_restrictions_description ? `- Gesundheitshin
 `
   )
   .join('\n')}
+
+WICHTIG: Wenn der Benutzer nach einem Wochenplan fragt oder du einen Wochenplan erstellst, 
+ANTWORTE NUR MIT GÜLTIGEM JSON im folgenden Format (keine zusätzlichen Erklärungen):
+${mealPlanSchema}
+
+Die Woche beginnt am Montag (day_of_week: 0) und endet am Sonntag (day_of_week: 6).
+meal_time sollte im Format "HH:MM" sein (z.B. "18:00" für 18 Uhr).
 
 Antworte jetzt auf die folgende Nachricht des Benutzers:`;
 

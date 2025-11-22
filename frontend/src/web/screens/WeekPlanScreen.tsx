@@ -16,6 +16,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import AddIcon from '@mui/icons-material/Add';
 import { usePlannedMeals } from '../../shared/hooks/useMeals';
 import WeekCalendar from '../components/WeekCalendar';
+import DayView from '../components/DayView';
 import { PlannedMeal } from '../../shared/api/mealApi';
 
 export default function WeekPlanScreen() {
@@ -40,15 +41,32 @@ export default function WeekPlanScreen() {
 
     const { data: meals, isLoading, error } = usePlannedMeals(startDateStr, endDateStr);
 
-    const handleDateChange = useCallback((newStart: Date, newEnd: Date) => {
+    const handleWeekDateChange = useCallback((newStart: Date, newEnd: Date) => {
         setStartDate(newStart);
         setEndDate(newEnd);
     }, []);
 
     const handleMealClick = (meal: PlannedMeal) => {
-        // Navigate to recipe detail screen (to be implemented)
-        navigate(`/recipes/${meal.recipe.id}`);
+        if (meal.recipe?.id) {
+            navigate(`/meals/${meal.id}`);
+        }
     };
+
+    const handleDateChange = useCallback((date: Date) => {
+        // Update start and end date to include the selected date
+        const weekStart = new Date(date);
+        const dayOfWeek = weekStart.getDay();
+        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        weekStart.setDate(weekStart.getDate() + diff);
+        weekStart.setHours(0, 0, 0, 0);
+        
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekEnd.getDate() + 6);
+        weekEnd.setHours(23, 59, 59, 999);
+        
+        setStartDate(weekStart);
+        setEndDate(weekEnd);
+    }, []);
 
     const handleGeneratePlan = () => {
         // Navigate to chat to generate plan (to be implemented)
@@ -104,12 +122,12 @@ export default function WeekPlanScreen() {
                         </Button>
                     </Box>
                 ) : (
-                    <WeekCalendar
-                        meals={meals || []}
-                        isLoading={isLoading}
-                        onMealClick={handleMealClick}
-                        onDateChange={handleDateChange}
-                    />
+                <DayView
+                    meals={meals || []}
+                    isLoading={isLoading}
+                    onMealClick={handleMealClick}
+                    onDateChange={handleDateChange}
+                />
                 )}
             </Paper>
         </Container>
