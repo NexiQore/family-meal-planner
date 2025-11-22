@@ -3,149 +3,149 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
 export interface Recipe {
-  id: string;
-  title: string;
-  description?: string;
-  servings: number;
-  prep_time_minutes?: number;
-  cook_time_minutes?: number;
-  difficulty?: string;
-  tags: string[];
+    id: string;
+    title: string;
+    description?: string;
+    servings: number;
+    prep_time_minutes?: number;
+    cook_time_minutes?: number;
+    difficulty?: string;
+    tags: string[];
 }
 
 export interface MealAlternative {
-  id: string;
-  recipe: {
     id: string;
-    title: string;
-    servings: number;
-  };
+    recipe: {
+        id: string;
+        title: string;
+        servings: number;
+    };
 }
 
 export interface PlannedMeal {
   id: string;
   date: string;
   meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
-  recipe: Recipe;
+  recipe: Recipe | null;
   notes?: string | null;
   mealAlternatives?: MealAlternative[];
 }
 
 export interface CreatePlannedMealRequest {
-  date: string;
-  meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
-  recipe_id: string;
-  notes?: string;
-  alternatives?: string[];
+    date: string;
+    meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+    recipe_id: string;
+    notes?: string;
+    alternatives?: string[];
 }
 
 export interface UpdatePlannedMealRequest {
-  date?: string;
-  meal_type?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
-  recipe_id?: string;
-  notes?: string;
-  alternatives?: string[];
+    date?: string;
+    meal_type?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+    recipe_id?: string;
+    notes?: string;
+    alternatives?: string[];
 }
 
 function getAuthHeaders() {
-  const token = localStorage.getItem('token');
-  if (!token) {
-    throw new Error('No token found');
-  }
-  return {
-    'Authorization': `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  };
+    const token = localStorage.getItem('token');
+    if (!token) {
+        throw new Error('No token found');
+    }
+    return {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+    };
 }
 
 export async function getPlannedMeals(startDate: string, endDate: string): Promise<PlannedMeal[]> {
-  const response = await fetch(
-    `${API_BASE_URL}/meals/planned?start_date=${startDate}&end_date=${endDate}`,
-    {
-      headers: getAuthHeaders(),
-    }
-  );
+    const response = await fetch(
+        `${API_BASE_URL}/meals/planned?start_date=${startDate}&end_date=${endDate}`,
+        {
+            headers: getAuthHeaders(),
+        }
+    );
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      localStorage.removeItem('token');
-      throw new Error('Token expired');
+    if (!response.ok) {
+        if (response.status === 401) {
+            localStorage.removeItem('token');
+            throw new Error('Token expired');
+        }
+        const error = await response.json();
+        throw new Error(error.error?.message || 'Fehler beim Laden der geplanten Mahlzeiten');
     }
-    const error = await response.json();
-    throw new Error(error.error?.message || 'Fehler beim Laden der geplanten Mahlzeiten');
-  }
 
-  return response.json();
+    return response.json();
 }
 
 export async function getPlannedMeal(mealId: string): Promise<PlannedMeal> {
-  const response = await fetch(`${API_BASE_URL}/meals/planned/${mealId}`, {
-    headers: getAuthHeaders(),
-  });
+    const response = await fetch(`${API_BASE_URL}/meals/planned/${mealId}`, {
+        headers: getAuthHeaders(),
+    });
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      localStorage.removeItem('token');
-      throw new Error('Token expired');
+    if (!response.ok) {
+        if (response.status === 401) {
+            localStorage.removeItem('token');
+            throw new Error('Token expired');
+        }
+        const error = await response.json();
+        throw new Error(error.error?.message || 'Fehler beim Laden der geplanten Mahlzeit');
     }
-    const error = await response.json();
-    throw new Error(error.error?.message || 'Fehler beim Laden der geplanten Mahlzeit');
-  }
 
-  return response.json();
+    return response.json();
 }
 
 export async function createPlannedMeal(data: CreatePlannedMealRequest): Promise<PlannedMeal> {
-  const response = await fetch(`${API_BASE_URL}/meals/planned`, {
-    method: 'POST',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(data),
-  });
+    const response = await fetch(`${API_BASE_URL}/meals/planned`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data),
+    });
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      localStorage.removeItem('token');
-      throw new Error('Token expired');
+    if (!response.ok) {
+        if (response.status === 401) {
+            localStorage.removeItem('token');
+            throw new Error('Token expired');
+        }
+        const error = await response.json();
+        throw new Error(error.error?.message || 'Fehler beim Erstellen der geplanten Mahlzeit');
     }
-    const error = await response.json();
-    throw new Error(error.error?.message || 'Fehler beim Erstellen der geplanten Mahlzeit');
-  }
 
-  return response.json();
+    return response.json();
 }
 
 export async function updatePlannedMeal(mealId: string, data: UpdatePlannedMealRequest): Promise<PlannedMeal> {
-  const response = await fetch(`${API_BASE_URL}/meals/planned/${mealId}`, {
-    method: 'PATCH',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(data),
-  });
+    const response = await fetch(`${API_BASE_URL}/meals/planned/${mealId}`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data),
+    });
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      localStorage.removeItem('token');
-      throw new Error('Token expired');
+    if (!response.ok) {
+        if (response.status === 401) {
+            localStorage.removeItem('token');
+            throw new Error('Token expired');
+        }
+        const error = await response.json();
+        throw new Error(error.error?.message || 'Fehler beim Aktualisieren der geplanten Mahlzeit');
     }
-    const error = await response.json();
-    throw new Error(error.error?.message || 'Fehler beim Aktualisieren der geplanten Mahlzeit');
-  }
 
-  return response.json();
+    return response.json();
 }
 
 export async function deletePlannedMeal(mealId: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/meals/planned/${mealId}`, {
-    method: 'DELETE',
-    headers: getAuthHeaders(),
-  });
+    const response = await fetch(`${API_BASE_URL}/meals/planned/${mealId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+    });
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      localStorage.removeItem('token');
-      throw new Error('Token expired');
+    if (!response.ok) {
+        if (response.status === 401) {
+            localStorage.removeItem('token');
+            throw new Error('Token expired');
+        }
+        const error = await response.json();
+        throw new Error(error.error?.message || 'Fehler beim Löschen der geplanten Mahlzeit');
     }
-    const error = await response.json();
-    throw new Error(error.error?.message || 'Fehler beim Löschen der geplanten Mahlzeit');
-  }
 }
 
