@@ -40,6 +40,8 @@ const MEAL_TYPE_COLORS: Record<string, string> = {
 };
 
 // Generate time slots from 06:00 to 24:00
+// We have 19 hour marks: 06:00, 07:00, ..., 24:00
+// This represents 18 hours of time (06:00 to 24:00 = 18 hours)
 const generateTimeSlots = () => {
     const slots = [];
     for (let hour = 6; hour <= 24; hour++) {
@@ -49,6 +51,8 @@ const generateTimeSlots = () => {
 };
 
 const TIME_SLOTS = generateTimeSlots();
+const TOTAL_HOURS = 18; // 06:00 to 24:00 = 18 hours
+const START_HOUR = 6; // Start at 06:00
 
 export default function TimelineDayView({
     meals,
@@ -486,33 +490,41 @@ export default function TimelineDayView({
                 onMouseMove={handleMouseMove}
             >
                 {/* Time slots */}
+                {/* Use the same coordinate system as meal positioning: 0% = 06:00, 100% = 24:00 */}
                 <Box sx={{ position: 'relative', minHeight: '2000px' }}>
-                    {TIME_SLOTS.map((time, index) => (
-                        <Box
-                            key={time}
-                            sx={{
-                                position: 'absolute',
-                                left: 0,
-                                right: 0,
-                                top: `${(index / TIME_SLOTS.length) * 100}%`,
-                                borderTop: '1px solid #e0e0e0',
-                                height: '1px',
-                            }}
-                        >
-                            <Typography
-                                variant="caption"
+                    {TIME_SLOTS.map((time, index) => {
+                        // Calculate position using the same system as timeToPosition
+                        // Hour 6 (index 0) = 0%, Hour 7 (index 1) = 1/18 * 100%, ..., Hour 24 (index 18) = 18/18 * 100% = 100%
+                        const hour = START_HOUR + index;
+                        const position = (index / TOTAL_HOURS) * 100;
+                        
+                        return (
+                            <Box
+                                key={time}
                                 sx={{
                                     position: 'absolute',
                                     left: 0,
-                                    top: -8,
-                                    color: 'text.secondary',
-                                    fontSize: '0.7rem',
+                                    right: 0,
+                                    top: `${position}%`,
+                                    borderTop: '1px solid #e0e0e0',
+                                    height: '1px',
                                 }}
                             >
-                                {time}
-                            </Typography>
-                        </Box>
-                    ))}
+                                <Typography
+                                    variant="caption"
+                                    sx={{
+                                        position: 'absolute',
+                                        left: 0,
+                                        top: -8,
+                                        color: 'text.secondary',
+                                        fontSize: '0.7rem',
+                                    }}
+                                >
+                                    {time}
+                                </Typography>
+                            </Box>
+                        );
+                    })}
 
                     {/* Drop indicator with time label */}
                     {dragPosition !== null && draggedMeal && (
