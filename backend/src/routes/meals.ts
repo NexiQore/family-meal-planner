@@ -424,7 +424,7 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
     try {
         const tenantId = req.user!.tenant_id;
         const mealId = req.params.id;
-        const { date, meal_type, recipe_id, notes, alternatives } = req.body;
+        const { date, meal_type, meal_time, recipe_id, notes, alternatives } = req.body;
 
         // Verify meal exists and belongs to tenant through week plan
         const existingMeal = await prisma.plannedMeal.findFirst({
@@ -434,10 +434,48 @@ router.patch('/planned/:id', authenticateToken, async (req: AuthRequest, res) =>
                     tenantId,
                 },
             },
+            select: {
+                id: true,
+                weekPlanId: true,
+                dayOfWeek: true,
+            },
         });
 
         if (!existingMeal) {
             return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Geplante Mahlzeit nicht gefunden' } });
+        }
+
+        // Determine meal type from meal_time if provided
+        let updatedMealType: string | undefined = meal_type;
+        if (meal_time && !meal_type) {
+            const hour = parseInt(meal_time.split(':')[0]);
+            if (hour >= 6 && hour < 11) {
+                updatedMealType = 'breakfast';
+            } else if (hour >= 11 && hour < 15) {
+                updatedMealType = 'lunch';
+            } else if (hour >= 15 && hour < 22) {
+                updatedMealType = 'dinner';
+            } else {
+                updatedMealType = 'snack';
+            }
+        }
+
+        // Build update data
+        const updateData: any = {};
+        if (meal_time !== undefined) updateData.mealTime = meal_time;
+        if (updatedMealType !== undefined) updateData.mealType = updatedMealType;
+        if (recipe_id !== undefined) {
+            // Verify recipe belongs to tenant
+            const recipe = await prisma.recipe.findFirst({
+                where: {
+                    id: recipe_id,
+                    tenantId,
+                },
+            });
+            if (!recipe) {
+                return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Rezept nicht gefunden' } });
+            }
+            updateData.mainDishId = recipe_id;
         }
 
         // Update meal

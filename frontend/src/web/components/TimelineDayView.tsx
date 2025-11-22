@@ -13,6 +13,7 @@ import ArrowBackIosIcon from '@mui/icons-material/ArrowBackIos';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { PlannedMeal } from '../../shared/api/mealApi';
+import { useUpdatePlannedMeal } from '../../shared/hooks/useMeals';
 
 interface TimelineDayViewProps {
     meals: PlannedMeal[];
@@ -56,6 +57,7 @@ export default function TimelineDayView({
     onDateChange,
     onWeekChange 
 }: TimelineDayViewProps) {
+    const updateMealMutation = useUpdatePlannedMeal();
     const [currentDate, setCurrentDate] = useState<Date>(() => {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -75,6 +77,8 @@ export default function TimelineDayView({
     const timelineRef = useRef<HTMLDivElement>(null);
     const [touchStart, setTouchStart] = useState<number | null>(null);
     const [touchEnd, setTouchEnd] = useState<number | null>(null);
+    const [draggedMeal, setDraggedMeal] = useState<PlannedMeal | null>(null);
+    const [dragPosition, setDragPosition] = useState<number | null>(null);
 
     // Group meals by date
     const mealsByDate = meals.reduce((acc, meal) => {
@@ -108,6 +112,72 @@ export default function TimelineDayView({
         const totalRange = endMinutes - startMinutes;
         const position = ((totalMinutes - startMinutes) / totalRange) * 100;
         return Math.max(0, Math.min(100, position));
+    };
+
+    // Convert position percentage to time string
+    const positionToTime = (position: number): string => {
+        const startMinutes = 6 * 60; // 06:00
+        const endMinutes = 24 * 60; // 24:00
+        const totalRange = endMinutes - startMinutes;
+        const totalMinutes = startMinutes + (position / 100) * totalRange;
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = Math.floor(totalMinutes % 60);
+        return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+    };
+
+    // Handle drag start
+    const handleDragStart = (e: React.DragEvent, meal: PlannedMeal) => {
+        setDraggedMeal(meal);
+        e.dataTransfer.effectAllowed = 'move';
+        // Make drag image invisible
+        const dragImage = document.createElement('div');
+        dragImage.style.position = 'absolute';
+        dragImage.style.top = '-1000px';
+        document.body.appendChild(dragImage);
+        e.dataTransfer.setDragImage(dragImage, 0, 0);
+        document.body.removeChild(dragImage);
+    };
+
+    // Handle drag over timeline
+    const handleDragOver = (e: React.DragEvent) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        
+        if (!timelineRef.current) return;
+        
+        const rect = timelineRef.current.getBoundingClientRect();
+        const y = e.clientY - rect.top;
+        const position = (y / rect.height) * 100;
+        setDragPosition(Math.max(0, Math.min(100, position)));
+    };
+
+    // Handle drop
+    const handleDrop = async (e: React.DragEvent) => {
+        e.preventDefault();
+        
+        if (!draggedMeal || dragPosition === null) return;
+
+        const newTime = positionToTime(dragPosition);
+        
+        try {
+            await updateMealMutation.mutateAsync({
+                mealId: draggedMeal.id,
+                data: {
+                    meal_time: newTime,
+                },
+            });
+        } catch (error) {
+            console.error('Error updating meal time:', error);
+        } finally {
+            setDraggedMeal(null);
+            setDragPosition(null);
+        }
+    };
+
+    // Handle drag end
+    const handleDragEnd = () => {
+        setDraggedMeal(null);
+        setDragPosition(null);
     };
 
     // Get week days
@@ -341,6 +411,8 @@ export default function TimelineDayView({
                     position: 'relative',
                     p: 2,
                 }}
+                onDragOver={handleDragOver}
+                onDrop={handleDrop}
             >
                 {/* Time slots */}
                 <Box sx={{ position: 'relative', minHeight: '2000px' }}>
@@ -371,13 +443,43 @@ export default function TimelineDayView({
                         </Box>
                     ))}
 
+                    {/* Drop indicator */}
+                    {dragPosition !== null && draggedMeal && (
+                        <Box
+                            sx={{
+                                position: 'absolute',
+                                left: 0,
+                                right: 0,
+                                top: `${dragPosition}%`,
+                                height: '2px',
+                                backgroundColor: '#4CAF50',
+                                zIndex: 10,
+                                pointerEvents: 'none',
+                                '&::before': {
+                                    content: '""',
+                                    position: 'absolute',
+                                    left: 0,
+                                    top: '-4px',
+                                    width: '8px',
+                                    height: '8px',
+                                    borderRadius: '50%',
+                                    backgroundColor: '#4CAF50',
+                                },
+                            }}
+                        />
+                    )}
+
                     {/* Meals positioned on timeline */}
                     {sortedMeals.map((meal) => {
-                        const position = getMealPosition(meal.meal_time);
+                        const isDragging = draggedMeal?.id === meal.id;
+                        const position = isDragging && dragPosition !== null ? dragPosition : getMealPosition(meal.meal_time);
                         return (
                             <Paper
                                 key={meal.id}
-                                elevation={2}
+                                draggable
+                                onDragStart={(e) => handleDragStart(e, meal)}
+                                onDragEnd={handleDragEnd}
+                                elevation={isDragging ? 8 : 2}
                                 sx={{
                                     position: 'absolute',
                                     left: 60,
@@ -385,16 +487,19 @@ export default function TimelineDayView({
                                     top: `${position}%`,
                                     p: 1.5,
                                     mb: 1,
-                                    cursor: 'pointer',
-                                    transition: 'transform 0.2s, box-shadow 0.2s',
-                                    backgroundColor: '#fff',
+                                    cursor: isDragging ? 'grabbing' : 'grab',
+                                    transition: isDragging ? 'none' : 'transform 0.2s, box-shadow 0.2s',
+                                    backgroundColor: isDragging ? '#f5f5f5' : '#fff',
                                     borderLeft: `4px solid ${MEAL_TYPE_COLORS[meal.meal_type] || '#757575'}`,
+                                    opacity: isDragging ? 0.7 : 1,
+                                    transform: isDragging ? 'scale(1.05)' : 'none',
+                                    zIndex: isDragging ? 20 : 1,
                                     '&:hover': {
-                                        transform: 'translateX(4px)',
-                                        boxShadow: 4,
+                                        transform: isDragging ? 'scale(1.05)' : 'translateX(4px)',
+                                        boxShadow: isDragging ? 8 : 4,
                                     },
                                 }}
-                                onClick={() => onMealClick?.(meal)}
+                                onClick={() => !isDragging && onMealClick?.(meal)}
                             >
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 0.5 }}>
                                     <Box sx={{ flex: 1 }}>
