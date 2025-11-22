@@ -34,23 +34,55 @@ OPENAI_USE_ASSISTANTS=false  # Optional, defaults to false
 ```
 
 **Option 2: Assistant API (Recommended for complex workflows)**
+
+The system supports multiple specialized assistants for different chat types:
+
 ```bash
 LLM_PROVIDER=openai
 OPENAI_API_KEY=your-openai-api-key-here
-OPENAI_ASSISTANT_ID=asst_xxxxxxxxxxxxx  # Required for Assistant API
 OPENAI_USE_ASSISTANTS=true  # Enable Assistant API
+
+# Required: Planning Assistant (also used as fallback)
+OPENAI_ASSISTANT_ID_PLANNING=asst_xxxxxxxxxxxxx
+
+# Optional: Chefkoch/Recipe Assistant
+OPENAI_ASSISTANT_ID_CHEFKOCH=asst_yyyyyyyyyyyyy
+
+# Optional: Shopping List Assistant
+OPENAI_ASSISTANT_ID_SHOPPING=asst_zzzzzzzzzzzzz
+
+# Legacy: Single assistant ID (used as planning assistant if no specific ID set)
+OPENAI_ASSISTANT_ID=asst_xxxxxxxxxxxxx  # Fallback if OPENAI_ASSISTANT_ID_PLANNING not set
 ```
 
-**Creating an OpenAI Assistant:**
-1. Visit https://platform.openai.com/assistants
-2. Click "Create" to create a new assistant
-3. Configure the assistant:
-   - Name: "Family Meal Planner Assistant"
-   - Instructions: "You are a helpful assistant for meal planning..."
-   - Model: Choose GPT-4 or GPT-3.5
-   - Tools: Enable Code Interpreter or Function Calling if needed
-4. Copy the Assistant ID (starts with `asst_`)
-5. Add it to your `.env` file as `OPENAI_ASSISTANT_ID`
+**Creating OpenAI Assistants:**
+
+You need to create at least one assistant (planning), but can create specialized ones:
+
+1. **Planning Assistant** (Required)
+   - Visit https://platform.openai.com/assistants
+   - Click "Create" → Name: "Meal Planning Assistant"
+   - Instructions: "You are a helpful assistant for weekly meal planning. Help families plan meals considering dietary preferences, allergies, and goals."
+   - Model: GPT-4 or GPT-3.5
+   - Copy Assistant ID → `OPENAI_ASSISTANT_ID_PLANNING`
+
+2. **Chefkoch/Recipe Assistant** (Optional)
+   - Create → Name: "Recipe Assistant"
+   - Instructions: "You are a cooking expert. Provide detailed recipes, cooking tips, and meal suggestions."
+   - Model: GPT-4 or GPT-3.5
+   - Copy Assistant ID → `OPENAI_ASSISTANT_ID_CHEFKOCH`
+
+3. **Shopping List Assistant** (Optional)
+   - Create → Name: "Shopping List Assistant"
+   - Instructions: "You help create organized shopping lists from meal plans, grouping items by category."
+   - Model: GPT-4 or GPT-3.5
+   - Copy Assistant ID → `OPENAI_ASSISTANT_ID_SHOPPING`
+
+**Chat Type Mapping:**
+- `planning` → Uses `OPENAI_ASSISTANT_ID_PLANNING`
+- `chefkoch` → Uses `OPENAI_ASSISTANT_ID_CHEFKOCH` (falls back to planning if not set)
+- `shopping` → Uses `OPENAI_ASSISTANT_ID_SHOPPING` (falls back to planning if not set)
+- `custom` → Uses planning assistant
 
 ### Anthropic Configuration
 

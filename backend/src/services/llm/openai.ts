@@ -12,7 +12,7 @@ import { LLMService, LLMMessage, LLMResponse, LLMChatOptions } from './types';
 export class OpenAILLMService implements LLMService {
   private client: OpenAI;
   private defaultModel: string;
-  private assistantId: string | null;
+  private assistantIds: Map<string, string>;
   private useAssistants: boolean;
 
   constructor() {
@@ -30,11 +30,35 @@ export class OpenAILLMService implements LLMService {
     });
 
     this.defaultModel = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-    this.assistantId = process.env.OPENAI_ASSISTANT_ID || null;
-    this.useAssistants = process.env.OPENAI_USE_ASSISTANTS === 'true' && !!this.assistantId;
+    
+    // Load assistant IDs for different chat types
+    this.assistantIds = new Map();
+    const planningAssistantId = process.env.OPENAI_ASSISTANT_ID_PLANNING || process.env.OPENAI_ASSISTANT_ID || null;
+    const chefkochAssistantId = process.env.OPENAI_ASSISTANT_ID_CHEFKOCH || null;
+    const shoppingAssistantId = process.env.OPENAI_ASSISTANT_ID_SHOPPING || null;
+    
+    if (planningAssistantId) {
+      this.assistantIds.set('planning', planningAssistantId);
+    }
+    if (chefkochAssistantId) {
+      this.assistantIds.set('chefkoch', chefkochAssistantId);
+    }
+    if (shoppingAssistantId) {
+      this.assistantIds.set('shopping', shoppingAssistantId);
+    }
+    
+    // Also support generic custom chat type
+    if (planningAssistantId && !this.assistantIds.has('custom')) {
+      this.assistantIds.set('custom', planningAssistantId);
+    }
+    
+    this.useAssistants = process.env.OPENAI_USE_ASSISTANTS === 'true' && this.assistantIds.size > 0;
 
     if (this.useAssistants) {
-      console.log(`🤖 OpenAI Assistant API enabled with Assistant ID: ${this.assistantId}`);
+      console.log(`🤖 OpenAI Assistant API enabled with ${this.assistantIds.size} assistant(s):`);
+      this.assistantIds.forEach((id, type) => {
+        console.log(`   - ${type}: ${id}`);
+      });
     } else {
       console.log(`🤖 OpenAI Chat Completions API enabled with model: ${this.defaultModel}`);
     }
@@ -42,8 +66,17 @@ export class OpenAILLMService implements LLMService {
 
   async chat(messages: LLMMessage[], options?: LLMChatOptions): Promise<LLMResponse> {
     try {
-      if (this.useAssistants && this.assistantId) {
-        return await this.chatWithAssistant(messages, options);
+      // Extract chat type from options if provided
+      const chatType = (options as any)?.chat_type || 'planning';
+      
+      if (this.useAssistants) {
+        const assistantId = this.assistantIds.get(chatType) || this.assistantIds.get('planning') || null;
+        if (assistantId) {
+          return await this.chatWithAssistant(messages, options, assistantId);
+        } else {
+          console.warn(`No assistant ID found for chat type: ${chatType}, falling back to completions API`);
+          return await this.chatWithCompletions(messages, options);
+        }
       } else {
         return await this.chatWithCompletions(messages, options);
       }
@@ -76,8 +109,9 @@ export class OpenAILLMService implements LLMService {
     };
   }
 
-  private async chatWithAssistant(messages: LLMMessage[], options?: LLMChatOptions): Promise<LLMResponse> {
-    if (!this.assistantId) {
+  private async chatWithAssistant(messages: LLMMessage[], options?: LLMChatOptions, assistantId?: string): Promise<LLMResponse> {
+    const targetAssistantId = assistantId || this.assistantIds.get('planning');
+    if (!targetAssistantId) {
       throw new Error('OpenAI Assistant ID is required but not configured');
     }
 
@@ -95,7 +129,7 @@ export class OpenAILLMService implements LLMService {
 
     // Run the assistant
     const run = await this.client.beta.threads.runs.create(thread.id, {
-      assistant_id: this.assistantId,
+      assistant_id: targetAssistantId,
       additional_instructions: systemMessage?.content,
     });
 

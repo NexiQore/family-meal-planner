@@ -385,12 +385,13 @@ router.post('/threads/:id/messages', authenticateToken, async (req: AuthRequest,
       );
     }
 
-    // Call LLM service
+    // Call LLM service with chat type for assistant selection
     let assistantResponse: string;
     try {
       const llmResponse = await llmService.chat(promptMessages, {
         temperature: 0.7,
         max_tokens: 1000,
+        chat_type: thread.chatType, // Pass chat type to LLM service for assistant selection
       });
       assistantResponse = llmResponse.message;
     } catch (error) {

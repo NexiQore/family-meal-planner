@@ -22,6 +22,7 @@ export interface LLMChatOptions {
   temperature?: number;
   max_tokens?: number;
   model?: string;
+  chat_type?: string; // For OpenAI Assistant API: 'planning', 'chefkoch', 'shopping', 'custom'
 }
 
 export type LLMProvider = 'openai' | 'anthropic' | 'mistral' | 'mock';
