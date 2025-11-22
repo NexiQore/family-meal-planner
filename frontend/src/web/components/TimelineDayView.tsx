@@ -102,27 +102,36 @@ export default function TimelineDayView({
         return a.meal_time.localeCompare(b.meal_time);
     });
 
-    // Calculate position for meal on timeline
+    // Calculate position for meal on timeline (use timeToPosition helper)
     const getMealPosition = (mealTime: string | null | undefined): number => {
-        if (!mealTime) return 0;
-        const [hours, minutes] = mealTime.split(':').map(Number);
+        return timeToPosition(mealTime);
+    };
+
+    // Convert position percentage to time string with 15-minute snapping
+    const positionToTime = (position: number): string => {
+        const startMinutes = 6 * 60; // 06:00
+        const endMinutes = 24 * 60; // 24:00
+        const totalRange = endMinutes - startMinutes;
+        const totalMinutes = startMinutes + (position / 100) * totalRange;
+        
+        // Snap to 15-minute intervals
+        const snappedMinutes = Math.round(totalMinutes / 15) * 15;
+        const hours = Math.floor(snappedMinutes / 60);
+        const minutes = snappedMinutes % 60;
+        
+        return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+    };
+
+    // Convert time string to position percentage
+    const timeToPosition = (time: string | null | undefined): number => {
+        if (!time) return 0;
+        const [hours, minutes] = time.split(':').map(Number);
         const totalMinutes = hours * 60 + minutes;
         const startMinutes = 6 * 60; // 06:00
         const endMinutes = 24 * 60; // 24:00
         const totalRange = endMinutes - startMinutes;
         const position = ((totalMinutes - startMinutes) / totalRange) * 100;
         return Math.max(0, Math.min(100, position));
-    };
-
-    // Convert position percentage to time string
-    const positionToTime = (position: number): string => {
-        const startMinutes = 6 * 60; // 06:00
-        const endMinutes = 24 * 60; // 24:00
-        const totalRange = endMinutes - startMinutes;
-        const totalMinutes = startMinutes + (position / 100) * totalRange;
-        const hours = Math.floor(totalMinutes / 60);
-        const minutes = Math.floor(totalMinutes % 60);
-        return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
     };
 
     // Handle drag start
@@ -148,7 +157,29 @@ export default function TimelineDayView({
         const rect = timelineRef.current.getBoundingClientRect();
         const y = e.clientY - rect.top;
         const position = (y / rect.height) * 100;
-        setDragPosition(Math.max(0, Math.min(100, position)));
+        const clampedPosition = Math.max(0, Math.min(100, position));
+        
+        // Snap to 15-minute intervals for visual feedback
+        const snappedTime = positionToTime(clampedPosition);
+        const snappedPosition = timeToPosition(snappedTime);
+        
+        setDragPosition(snappedPosition);
+    };
+
+    // Handle mouse move for better UX (even when not dragging)
+    const handleMouseMove = (e: React.MouseEvent) => {
+        if (!draggedMeal || !timelineRef.current) return;
+        
+        const rect = timelineRef.current.getBoundingClientRect();
+        const y = e.clientY - rect.top;
+        const position = (y / rect.height) * 100;
+        const clampedPosition = Math.max(0, Math.min(100, position));
+        
+        // Snap to 15-minute intervals
+        const snappedTime = positionToTime(clampedPosition);
+        const snappedPosition = timeToPosition(snappedTime);
+        
+        setDragPosition(snappedPosition);
     };
 
     // Handle drop
@@ -413,6 +444,7 @@ export default function TimelineDayView({
                 }}
                 onDragOver={handleDragOver}
                 onDrop={handleDrop}
+                onMouseMove={handleMouseMove}
             >
                 {/* Time slots */}
                 <Box sx={{ position: 'relative', minHeight: '2000px' }}>
@@ -443,30 +475,52 @@ export default function TimelineDayView({
                         </Box>
                     ))}
 
-                    {/* Drop indicator */}
+                    {/* Drop indicator with time label */}
                     {dragPosition !== null && draggedMeal && (
-                        <Box
-                            sx={{
-                                position: 'absolute',
-                                left: 0,
-                                right: 0,
-                                top: `${dragPosition}%`,
-                                height: '2px',
-                                backgroundColor: '#4CAF50',
-                                zIndex: 10,
-                                pointerEvents: 'none',
-                                '&::before': {
-                                    content: '""',
+                        <>
+                            <Box
+                                sx={{
                                     position: 'absolute',
                                     left: 0,
-                                    top: '-4px',
-                                    width: '8px',
-                                    height: '8px',
-                                    borderRadius: '50%',
+                                    right: 0,
+                                    top: `${dragPosition}%`,
+                                    height: '2px',
                                     backgroundColor: '#4CAF50',
-                                },
-                            }}
-                        />
+                                    zIndex: 10,
+                                    pointerEvents: 'none',
+                                    '&::before': {
+                                        content: '""',
+                                        position: 'absolute',
+                                        left: 0,
+                                        top: '-4px',
+                                        width: '8px',
+                                        height: '8px',
+                                        borderRadius: '50%',
+                                        backgroundColor: '#4CAF50',
+                                    },
+                                }}
+                            />
+                            {/* Time label */}
+                            <Box
+                                sx={{
+                                    position: 'absolute',
+                                    left: 0,
+                                    top: `${dragPosition}%`,
+                                    transform: 'translateY(-50%)',
+                                    backgroundColor: '#4CAF50',
+                                    color: 'white',
+                                    padding: '2px 6px',
+                                    borderRadius: '4px',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 'bold',
+                                    zIndex: 11,
+                                    pointerEvents: 'none',
+                                    marginLeft: '45px',
+                                }}
+                            >
+                                {positionToTime(dragPosition)}
+                            </Box>
+                        </>
                     )}
 
                     {/* Meals positioned on timeline */}
