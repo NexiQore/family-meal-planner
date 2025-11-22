@@ -79,6 +79,7 @@ export default function TimelineDayView({
     const [touchEnd, setTouchEnd] = useState<number | null>(null);
     const [draggedMeal, setDraggedMeal] = useState<PlannedMeal | null>(null);
     const [dragPosition, setDragPosition] = useState<number | null>(null);
+    const [mouseY, setMouseY] = useState<number | null>(null); // Track mouse Y position for card positioning
 
     // Group meals by date
     const mealsByDate = meals.reduce((acc, meal) => {
@@ -138,6 +139,21 @@ export default function TimelineDayView({
     const handleDragStart = (e: React.DragEvent, meal: PlannedMeal) => {
         setDraggedMeal(meal);
         e.dataTransfer.effectAllowed = 'move';
+        
+        // Store initial mouse position
+        if (timelineRef.current) {
+            const rect = timelineRef.current.getBoundingClientRect();
+            const y = e.clientY - rect.top;
+            setMouseY(y);
+            
+            // Set initial drag position based on mouse
+            const position = (y / rect.height) * 100;
+            const clampedPosition = Math.max(0, Math.min(100, position));
+            const snappedTime = positionToTime(clampedPosition);
+            const snappedPosition = timeToPosition(snappedTime);
+            setDragPosition(snappedPosition);
+        }
+        
         // Make drag image invisible
         const dragImage = document.createElement('div');
         dragImage.style.position = 'absolute';
@@ -156,6 +172,8 @@ export default function TimelineDayView({
         
         const rect = timelineRef.current.getBoundingClientRect();
         const y = e.clientY - rect.top;
+        setMouseY(y);
+        
         const position = (y / rect.height) * 100;
         const clampedPosition = Math.max(0, Math.min(100, position));
         
@@ -172,6 +190,8 @@ export default function TimelineDayView({
         
         const rect = timelineRef.current.getBoundingClientRect();
         const y = e.clientY - rect.top;
+        setMouseY(y);
+        
         const position = (y / rect.height) * 100;
         const clampedPosition = Math.max(0, Math.min(100, position));
         
@@ -202,6 +222,7 @@ export default function TimelineDayView({
         } finally {
             setDraggedMeal(null);
             setDragPosition(null);
+            setMouseY(null);
         }
     };
 
@@ -209,6 +230,7 @@ export default function TimelineDayView({
     const handleDragEnd = () => {
         setDraggedMeal(null);
         setDragPosition(null);
+        setMouseY(null);
     };
 
     // Get week days
@@ -500,13 +522,13 @@ export default function TimelineDayView({
                                     },
                                 }}
                             />
-                            {/* Time label */}
+                            {/* Time label - positioned above the line */}
                             <Box
                                 sx={{
                                     position: 'absolute',
                                     left: 0,
                                     top: `${dragPosition}%`,
-                                    transform: 'translateY(-50%)',
+                                    transform: 'translateY(-100%)',
                                     backgroundColor: '#4CAF50',
                                     color: 'white',
                                     padding: '2px 6px',
@@ -516,6 +538,7 @@ export default function TimelineDayView({
                                     zIndex: 11,
                                     pointerEvents: 'none',
                                     marginLeft: '45px',
+                                    marginTop: '-4px', // Add some spacing above the line
                                 }}
                             >
                                 {positionToTime(dragPosition)}
@@ -526,7 +549,21 @@ export default function TimelineDayView({
                     {/* Meals positioned on timeline */}
                     {sortedMeals.map((meal) => {
                         const isDragging = draggedMeal?.id === meal.id;
-                        const position = isDragging && dragPosition !== null ? dragPosition : getMealPosition(meal.meal_time);
+                        // If dragging, position card at mouse Y position, otherwise use calculated position
+                        let position: number;
+                        let topStyle: string;
+                        
+                        if (isDragging && mouseY !== null && timelineRef.current) {
+                            // Position card at mouse cursor
+                            const rect = timelineRef.current.getBoundingClientRect();
+                            const relativeY = mouseY - rect.top;
+                            topStyle = `${relativeY}px`;
+                            position = dragPosition || getMealPosition(meal.meal_time);
+                        } else {
+                            position = getMealPosition(meal.meal_time);
+                            topStyle = `${position}%`;
+                        }
+                        
                         return (
                             <Paper
                                 key={meal.id}
@@ -538,16 +575,17 @@ export default function TimelineDayView({
                                     position: 'absolute',
                                     left: 60,
                                     right: 16,
-                                    top: `${position}%`,
+                                    top: isDragging && mouseY !== null ? topStyle : `${position}%`,
                                     p: 1.5,
                                     mb: 1,
                                     cursor: isDragging ? 'grabbing' : 'grab',
                                     transition: isDragging ? 'none' : 'transform 0.2s, box-shadow 0.2s',
                                     backgroundColor: isDragging ? '#f5f5f5' : '#fff',
                                     borderLeft: `4px solid ${MEAL_TYPE_COLORS[meal.meal_type] || '#757575'}`,
-                                    opacity: isDragging ? 0.7 : 1,
+                                    opacity: isDragging ? 0.9 : 1,
                                     transform: isDragging ? 'scale(1.05)' : 'none',
                                     zIndex: isDragging ? 20 : 1,
+                                    pointerEvents: isDragging ? 'none' : 'auto',
                                     '&:hover': {
                                         transform: isDragging ? 'scale(1.05)' : 'translateX(4px)',
                                         boxShadow: isDragging ? 8 : 4,
