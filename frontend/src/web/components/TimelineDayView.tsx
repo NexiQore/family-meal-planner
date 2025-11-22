@@ -83,6 +83,7 @@ export default function TimelineDayView({
     const [touchEnd, setTouchEnd] = useState<number | null>(null);
     const [draggedMeal, setDraggedMeal] = useState<PlannedMeal | null>(null);
     const [dragPosition, setDragPosition] = useState<number | null>(null);
+    const [dragOffset, setDragOffset] = useState<number>(0); // Offset from mouse to card top
 
     // Group meals by date
     const mealsByDate = meals.reduce((acc, meal) => {
@@ -142,6 +143,24 @@ export default function TimelineDayView({
     const handleDragStart = (e: React.DragEvent, meal: PlannedMeal) => {
         setDraggedMeal(meal);
         e.dataTransfer.effectAllowed = 'move';
+        
+        // Calculate offset from mouse position to card top
+        if (timelineRef.current) {
+            const rect = timelineRef.current.getBoundingClientRect();
+            const mouseY = e.clientY - rect.top;
+            const cardPosition = getMealPosition(meal.meal_time);
+            const cardTopPixels = (cardPosition / 100) * rect.height;
+            const offset = mouseY - cardTopPixels;
+            setDragOffset(offset);
+            
+            // Set initial drag position based on mouse position
+            const position = (mouseY / rect.height) * 100;
+            const clampedPosition = Math.max(0, Math.min(100, position));
+            const snappedTime = positionToTime(clampedPosition);
+            const snappedPosition = timeToPosition(snappedTime);
+            setDragPosition(snappedPosition);
+        }
+        
         // Make drag image invisible
         const dragImage = document.createElement('div');
         dragImage.style.position = 'absolute';
@@ -155,34 +174,40 @@ export default function TimelineDayView({
     const handleDragOver = (e: React.DragEvent) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
-
-        if (!timelineRef.current) return;
-
+        
+        if (!timelineRef.current || !draggedMeal) return;
+        
         const rect = timelineRef.current.getBoundingClientRect();
-        const y = e.clientY - rect.top;
-        const position = (y / rect.height) * 100;
+        const mouseY = e.clientY - rect.top;
+        
+        // Calculate position accounting for drag offset (where user clicked on card)
+        const adjustedY = mouseY - dragOffset;
+        const position = (adjustedY / rect.height) * 100;
         const clampedPosition = Math.max(0, Math.min(100, position));
-
+        
         // Snap to 15-minute intervals for visual feedback
         const snappedTime = positionToTime(clampedPosition);
         const snappedPosition = timeToPosition(snappedTime);
-
+        
         setDragPosition(snappedPosition);
     };
 
     // Handle mouse move for better UX (even when not dragging)
     const handleMouseMove = (e: React.MouseEvent) => {
         if (!draggedMeal || !timelineRef.current) return;
-
+        
         const rect = timelineRef.current.getBoundingClientRect();
-        const y = e.clientY - rect.top;
-        const position = (y / rect.height) * 100;
+        const mouseY = e.clientY - rect.top;
+        
+        // Calculate position accounting for drag offset
+        const adjustedY = mouseY - dragOffset;
+        const position = (adjustedY / rect.height) * 100;
         const clampedPosition = Math.max(0, Math.min(100, position));
-
+        
         // Snap to 15-minute intervals
         const snappedTime = positionToTime(clampedPosition);
         const snappedPosition = timeToPosition(snappedTime);
-
+        
         setDragPosition(snappedPosition);
     };
 
@@ -206,6 +231,7 @@ export default function TimelineDayView({
         } finally {
             setDraggedMeal(null);
             setDragPosition(null);
+            setDragOffset(0);
         }
     };
 
@@ -213,6 +239,7 @@ export default function TimelineDayView({
     const handleDragEnd = () => {
         setDraggedMeal(null);
         setDragPosition(null);
+        setDragOffset(0);
     };
 
     // Get week days
