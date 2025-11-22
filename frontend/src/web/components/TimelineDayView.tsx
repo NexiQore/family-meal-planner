@@ -242,6 +242,19 @@ export default function TimelineDayView({
         prevDate.setDate(prevDate.getDate() - 1);
         prevDate.setHours(0, 0, 0, 0);
         setCurrentDate(prevDate);
+        
+        // Update week start if we moved to previous week
+        const dayOfWeek = prevDate.getDay();
+        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        const monday = new Date(prevDate);
+        monday.setDate(prevDate.getDate() + diff);
+        monday.setHours(0, 0, 0, 0);
+        
+        if (monday.getTime() !== currentWeekStart.getTime()) {
+            setCurrentWeekStart(monday);
+            onWeekChange?.(monday);
+        }
+        
         onDateChange?.(prevDate);
     };
 
@@ -250,6 +263,19 @@ export default function TimelineDayView({
         nextDate.setDate(nextDate.getDate() + 1);
         nextDate.setHours(0, 0, 0, 0);
         setCurrentDate(nextDate);
+        
+        // Update week start if we moved to next week
+        const dayOfWeek = nextDate.getDay();
+        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        const monday = new Date(nextDate);
+        monday.setDate(nextDate.getDate() + diff);
+        monday.setHours(0, 0, 0, 0);
+        
+        if (monday.getTime() !== currentWeekStart.getTime()) {
+            setCurrentWeekStart(monday);
+            onWeekChange?.(monday);
+        }
+        
         onDateChange?.(nextDate);
     };
 
@@ -273,6 +299,19 @@ export default function TimelineDayView({
 
     const handleDayClick = (date: Date) => {
         setCurrentDate(date);
+        
+        // Update week start to match the clicked day's week
+        const dayOfWeek = date.getDay();
+        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        const monday = new Date(date);
+        monday.setDate(date.getDate() + diff);
+        monday.setHours(0, 0, 0, 0);
+        
+        if (monday.getTime() !== currentWeekStart.getTime()) {
+            setCurrentWeekStart(monday);
+            onWeekChange?.(monday);
+        }
+        
         onDateChange?.(date);
     };
 
@@ -527,7 +566,19 @@ export default function TimelineDayView({
                     {/* Meals positioned on timeline */}
                     {sortedMeals.map((meal) => {
                         const isDragging = draggedMeal?.id === meal.id;
-                        const position = isDragging && dragPosition !== null ? dragPosition : getMealPosition(meal.meal_time);
+                        let position: number;
+                        let displayTime: string;
+                        
+                        if (isDragging && dragPosition !== null) {
+                            position = dragPosition;
+                            displayTime = positionToTime(dragPosition);
+                        } else {
+                            position = getMealPosition(meal.meal_time);
+                            // Ensure displayed time matches the position (snapped to 15-min intervals)
+                            displayTime = positionToTime(position);
+                            console.log(`[Meal Card] meal.id=${meal.id}, meal.meal_time=${meal.meal_time}, position=${position.toFixed(2)}%, displayTime=${displayTime}`);
+                        }
+                        
                         return (
                             <Paper
                                 key={meal.id}
@@ -561,11 +612,11 @@ export default function TimelineDayView({
                                         <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
                                             {meal.recipe?.title || 'Kein Rezept'}
                                         </Typography>
-                                        {meal.meal_time && (
+                                        {displayTime && (
                                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
                                                 <AccessTimeIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                                                 <Typography variant="caption" color="text.secondary">
-                                                    {meal.meal_time}
+                                                    {displayTime}
                                                 </Typography>
                                             </Box>
                                         )}
