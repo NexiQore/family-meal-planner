@@ -141,33 +141,41 @@ export default function TimelineDayView({
 
     // Handle drag start
     const handleDragStart = (e: React.DragEvent, meal: PlannedMeal) => {
-        setDraggedMeal(meal);
-        e.dataTransfer.effectAllowed = 'move';
-        
-        // Calculate offset from mouse position to card top
-        if (timelineRef.current) {
-            const rect = timelineRef.current.getBoundingClientRect();
-            const mouseY = e.clientY - rect.top;
-            const cardPosition = getMealPosition(meal.meal_time);
-            const cardTopPixels = (cardPosition / 100) * rect.height;
-            const offset = mouseY - cardTopPixels;
-            setDragOffset(offset);
+        try {
+            setDraggedMeal(meal);
+            e.dataTransfer.effectAllowed = 'move';
             
-            // Set initial drag position based on mouse position
-            const position = (mouseY / rect.height) * 100;
-            const clampedPosition = Math.max(0, Math.min(100, position));
-            const snappedTime = positionToTime(clampedPosition);
-            const snappedPosition = timeToPosition(snappedTime);
-            setDragPosition(snappedPosition);
+            // Calculate offset from mouse position to card top
+            if (timelineRef.current) {
+                const rect = timelineRef.current.getBoundingClientRect();
+                const mouseY = e.clientY - rect.top;
+                const cardPosition = getMealPosition(meal.meal_time);
+                const cardTopPixels = (cardPosition / 100) * rect.height;
+                const offset = mouseY - cardTopPixels;
+                setDragOffset(offset);
+                
+                // Set initial drag position based on current meal position (don't jump on start)
+                setDragPosition(cardPosition);
+            } else {
+                // Fallback if timelineRef is not available
+                setDragOffset(0);
+                setDragPosition(getMealPosition(meal.meal_time));
+            }
+            
+            // Make drag image invisible
+            const dragImage = document.createElement('div');
+            dragImage.style.position = 'absolute';
+            dragImage.style.top = '-1000px';
+            document.body.appendChild(dragImage);
+            e.dataTransfer.setDragImage(dragImage, 0, 0);
+            document.body.removeChild(dragImage);
+        } catch (error) {
+            console.error('Error in handleDragStart:', error);
+            // Ensure we still set the dragged meal even if calculation fails
+            setDraggedMeal(meal);
+            setDragOffset(0);
+            setDragPosition(getMealPosition(meal.meal_time));
         }
-        
-        // Make drag image invisible
-        const dragImage = document.createElement('div');
-        dragImage.style.position = 'absolute';
-        dragImage.style.top = '-1000px';
-        document.body.appendChild(dragImage);
-        e.dataTransfer.setDragImage(dragImage, 0, 0);
-        document.body.removeChild(dragImage);
     };
 
     // Handle drag over timeline
