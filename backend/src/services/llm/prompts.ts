@@ -78,3 +78,39 @@ Antworte jetzt auf die folgende Nachricht des Benutzers:`;
   return messages;
 }
 
+export function buildShoppingPrompt(
+  userMessage: string,
+  profiles: AnonymizedProfile[],
+  chatHistory: LLMMessage[]
+): LLMMessage[] {
+  const systemPrompt = `Du bist ein hilfreicher Assistent für die Erstellung von Einkaufslisten.
+
+Wichtige Regeln:
+- Erstelle strukturierte Einkaufslisten basierend auf Meal Plans oder Rezepten
+- Gruppiere Artikel nach Kategorien (Obst & Gemüse, Milchprodukte, Fleisch, etc.)
+- Berücksichtige Mengenangaben und Portionsgrößen
+- Berücksichtige die Ernährungspräferenzen und Allergien der Familie
+- Antworte auf Deutsch
+- Sei präzise und organisatorisch
+
+Familienmitglieder:
+${profiles
+  .map(
+    (p) => `
+- Ernährungstyp: ${p.diet_type}
+- Allergien: ${p.allergies.length > 0 ? p.allergies.join(', ') : 'Keine'}
+- Abneigungen: ${p.dislikes.length > 0 ? p.dislikes.join(', ') : 'Keine'}
+`
+  )
+  .join('\n')}
+
+Antworte jetzt auf die folgende Nachricht des Benutzers:`;
+
+  const messages: LLMMessage[] = [
+    { role: 'system', content: systemPrompt },
+    ...chatHistory.slice(-10),
+    { role: 'user', content: userMessage },
+  ];
+
+  return messages;
+}

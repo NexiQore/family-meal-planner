@@ -10,7 +10,7 @@ try {
 import { LLMService, LLMMessage, LLMResponse, LLMChatOptions } from './types';
 
 export class OpenAILLMService implements LLMService {
-  private client: OpenAI;
+  private client: any;
   private defaultModel: string;
   private assistantIds: Map<string, string>;
   private useAssistants: boolean;

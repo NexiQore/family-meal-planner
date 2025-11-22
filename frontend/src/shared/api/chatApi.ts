@@ -19,10 +19,10 @@ export interface ChatMessage {
 }
 
 export interface CreateThreadRequest {
-    title: string;
-    description?: string;
-    chat_type: 'planning' | 'chefkoch' | 'custom';
-    context_data?: Record<string, any>;
+  title: string;
+  description?: string;
+  chat_type: 'planning' | 'chefkoch' | 'shopping' | 'custom';
+  context_data?: Record<string, any>;
 }
 
 export interface SendMessageResponse {

@@ -38,7 +38,7 @@ export default function ChatScreen() {
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [newThreadTitle, setNewThreadTitle] = useState('');
     const [newThreadDescription, setNewThreadDescription] = useState('');
-    const [newThreadType, setNewThreadType] = useState<'planning' | 'chefkoch' | 'custom'>('planning');
+    const [newThreadType, setNewThreadType] = useState<'planning' | 'chefkoch' | 'shopping' | 'custom'>('planning');
 
     const createThread = useCreateChatThread();
     const deleteThread = useDeleteChatThread();
@@ -74,11 +74,12 @@ export default function ChatScreen() {
         }
     };
 
-    const chatTypeLabels = {
-        planning: 'Planung',
-        chefkoch: 'Chefkoch',
-        custom: 'Eigener Chat',
-    };
+  const chatTypeLabels = {
+    planning: 'Planung',
+    chefkoch: 'Chefkoch',
+    shopping: 'Einkaufsliste',
+    custom: 'Eigener Chat',
+  };
 
     if (isLoading) {
         return (
@@ -228,15 +229,16 @@ export default function ChatScreen() {
                     />
                     <FormControl fullWidth margin="normal">
                         <InputLabel>Chat-Typ</InputLabel>
-                        <Select
-                            value={newThreadType}
-                            label="Chat-Typ"
-                            onChange={(e) => setNewThreadType(e.target.value as typeof newThreadType)}
-                        >
-                            <MenuItem value="planning">Planung</MenuItem>
-                            <MenuItem value="chefkoch">Chefkoch</MenuItem>
-                            <MenuItem value="custom">Eigener Chat</MenuItem>
-                        </Select>
+            <Select
+              value={newThreadType}
+              label="Chat-Typ"
+              onChange={(e) => setNewThreadType(e.target.value as typeof newThreadType)}
+            >
+              <MenuItem value="planning">Planung</MenuItem>
+              <MenuItem value="chefkoch">Chefkoch</MenuItem>
+              <MenuItem value="shopping">Einkaufsliste</MenuItem>
+              <MenuItem value="custom">Eigener Chat</MenuItem>
+            </Select>
                     </FormControl>
                 </DialogContent>
                 <DialogActions>

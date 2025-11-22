@@ -5,7 +5,7 @@ import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { checkTenantAccess } from '../middleware/tenantAccess';
 import { prisma } from '../utils/prisma';
 import { getLLMService } from '../services/llm';
-import { buildPlanningPrompt, buildChefkochPrompt } from '../services/llm/prompts';
+import { buildPlanningPrompt, buildChefkochPrompt, buildShoppingPrompt } from '../services/llm/prompts';
 import { anonymizeProfiles } from '../utils/anonymization';
 
 const router = express.Router();
@@ -59,12 +59,12 @@ router.post('/threads', authenticateToken, async (req: AuthRequest, res) => {
             });
         }
 
-        const validChatTypes = ['planning', 'chefkoch', 'custom'];
-        if (!validChatTypes.includes(chat_type)) {
-            return res.status(400).json({
-                error: { code: 'VALIDATION_ERROR', message: 'Ungültiger Chat-Typ' },
-            });
-        }
+    const validChatTypes = ['planning', 'chefkoch', 'shopping', 'custom'];
+    if (!validChatTypes.includes(chat_type)) {
+      return res.status(400).json({
+        error: { code: 'VALIDATION_ERROR', message: 'Ungültiger Chat-Typ' },
+      });
+    }
 
         const thread = await prisma.chatThread.create({
             data: {
@@ -373,6 +373,12 @@ router.post('/threads/:id/messages', authenticateToken, async (req: AuthRequest,
 
     if (thread.chatType === 'chefkoch') {
       promptMessages = buildChefkochPrompt(
+        message.trim(),
+        anonymizedProfiles,
+        chatHistory.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.message }))
+      );
+    } else if (thread.chatType === 'shopping') {
+      promptMessages = buildShoppingPrompt(
         message.trim(),
         anonymizedProfiles,
         chatHistory.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.message }))
