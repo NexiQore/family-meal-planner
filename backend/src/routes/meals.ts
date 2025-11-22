@@ -83,10 +83,9 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
                     },
                 },
             },
-            orderBy: [
-                { weekPlan: { weekStartDate: 'asc' } },
-                { dayOfWeek: 'asc' },
-            ],
+            orderBy: {
+                dayOfWeek: 'asc',
+            },
         });
 
         // Transform to match frontend expectations
@@ -99,6 +98,7 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
                 
                 const mealDateStr = mealDate.toISOString().split('T')[0];
                 const mealDateObj = new Date(mealDateStr);
+                mealDateObj.setHours(0, 0, 0, 0);
                 
                 // Filter by date range
                 if (mealDateObj < start || mealDateObj > end) {
@@ -132,7 +132,13 @@ router.get('/planned', authenticateToken, async (req: AuthRequest, res) => {
                         })),
                 };
             })
-            .filter((meal) => meal !== null);
+            .filter((meal): meal is NonNullable<typeof meal> => meal !== null)
+            .sort((a, b) => {
+                // Sort by date
+                const dateA = new Date(a.date).getTime();
+                const dateB = new Date(b.date).getTime();
+                return dateA - dateB;
+            });
 
         res.json(transformedMeals);
     } catch (error) {
