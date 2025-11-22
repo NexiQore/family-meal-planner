@@ -18,6 +18,19 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Root endpoint
+app.get('/', (req, res) => {
+  res.json({
+    message: 'Family Meal Planner API',
+    version: '0.1.0',
+    endpoints: {
+      health: '/health',
+      api: '/api/*'
+    },
+    frontend: 'http://localhost:3001'
+  });
+});
+
 // Health check endpoint
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -25,7 +38,9 @@ app.get('/health', (req, res) => {
 
 // API Routes
 import authRoutes from './routes/auth';
+import profileRoutes from './routes/profiles';
 app.use('/api/auth', authRoutes);
+app.use('/api/profiles', profileRoutes);
 
 // TODO: Add more route handlers
 // - /api/profiles/* - Profile routes
@@ -42,11 +57,11 @@ app.use((req, res) => {
 // Error handler
 app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error('Error:', err);
-  res.status(500).json({ 
-    error: { 
-      code: 'INTERNAL_SERVER_ERROR', 
-      message: 'An unexpected error occurred' 
-    } 
+  res.status(500).json({
+    error: {
+      code: 'INTERNAL_SERVER_ERROR',
+      message: 'An unexpected error occurred'
+    }
   });
 });
 
