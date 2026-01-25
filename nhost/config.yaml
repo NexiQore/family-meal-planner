@@ -1,9 +1,0 @@
-version: 1
-project:
-  name: family-meal-planner
-  region: eu
-services:
-  hasura:
-    enable: true
-  auth:
-    enable: true
