@@ -8,6 +8,11 @@ import ProfileScreen from './screens/ProfileScreen';
 import ChatScreen from './screens/ChatScreen';
 import WeekPlanScreen from './screens/WeekPlanScreen';
 import MealDetailScreen from './screens/MealDetailScreen';
+import DemoEntryScreen from './screens/DemoEntryScreen';
+import MenuScreen from './screens/MenuScreen';
+import ShoppingListScreen from './screens/ShoppingListScreen';
+import PantryScreen from './screens/PantryScreen';
+import KochplanScreen from './screens/KochplanScreen';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -28,6 +33,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginScreen />} />
+        <Route path="/demo/:scenario/:view" element={<DemoEntryScreen />} />
         <Route
           path="/dashboard"
           element={
@@ -61,6 +67,22 @@ function App() {
           }
         />
         <Route
+          path="/menu"
+          element={<ProtectedRoute><MenuScreen /></ProtectedRoute>}
+        />
+        <Route
+          path="/shopping"
+          element={<ProtectedRoute><ShoppingListScreen /></ProtectedRoute>}
+        />
+        <Route
+          path="/pantry"
+          element={<ProtectedRoute><PantryScreen /></ProtectedRoute>}
+        />
+        <Route
+          path="/kochplan"
+          element={<ProtectedRoute><KochplanScreen /></ProtectedRoute>}
+        />
+        <Route
           path="/meals/:mealId"
           element={
             <ProtectedRoute>
@@ -75,4 +97,3 @@ function App() {
 }
 
 export default App;
-

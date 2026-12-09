@@ -1,7 +1,7 @@
 // Week Plan Screen - Meal Planning Calendar View
 
-import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useCallback } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Container,
     Paper,
@@ -9,21 +9,26 @@ import {
     Box,
     Button,
     Alert,
-    CircularProgress,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import AddIcon from '@mui/icons-material/Add';
 import { usePlannedMeals } from '../../shared/hooks/useMeals';
-import WeekCalendar from '../components/WeekCalendar';
-import DayView from '../components/DayView';
 import TimelineDayView from '../components/TimelineDayView';
 import { PlannedMeal } from '../../shared/api/mealApi';
 
+const toLocalDateString = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
 export default function WeekPlanScreen() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const requestedDate = searchParams.get('date');
+    const initialDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate || '')
+        ? new Date(`${requestedDate}T12:00:00`)
+        : new Date();
     const [startDate, setStartDate] = useState<Date>(() => {
-        const today = new Date();
+        const today = new Date(initialDate);
         const dayOfWeek = today.getDay();
         const diff = today.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
         const monday = new Date(today.setDate(diff));
@@ -37,15 +42,10 @@ export default function WeekPlanScreen() {
         return end;
     });
 
-    const startDateStr = startDate.toISOString().split('T')[0];
-    const endDateStr = endDate.toISOString().split('T')[0];
+    const startDateStr = toLocalDateString(startDate);
+    const endDateStr = toLocalDateString(endDate);
 
     const { data: meals, isLoading, error } = usePlannedMeals(startDateStr, endDateStr);
-
-    const handleWeekDateChange = useCallback((newStart: Date, newEnd: Date) => {
-        setStartDate(newStart);
-        setEndDate(newEnd);
-    }, []);
 
     const handleMealClick = (meal: PlannedMeal) => {
         if (meal.recipe?.id) {
@@ -124,6 +124,7 @@ export default function WeekPlanScreen() {
                     </Box>
                 ) : (
                     <TimelineDayView
+                        initialDate={initialDate}
                         meals={meals || []}
                         isLoading={isLoading}
                         onMealClick={handleMealClick}
@@ -141,4 +142,3 @@ export default function WeekPlanScreen() {
         </Container>
     );
 }
-

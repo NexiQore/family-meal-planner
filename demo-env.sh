@@ -1,0 +1,10 @@
+# Demo-Werte (nur lokal, erfunden). Wird von demo-start.sh geladen.
+export DATABASE_URL="postgresql://postgres:demo@localhost:54329/familymealplanner"
+export JWT_SECRET="demo-only-local-keynote-secret-0123456789abcdef"
+export JWT_EXPIRES_IN="30d"
+export API_PORT="4421"
+export NODE_ENV="production"
+export CORS_ORIGIN="http://localhost:4421"
+export LLM_PROVIDER="mock"
+export LLM_MOCK_MODE="true"
+export DEMO_MODE="true"

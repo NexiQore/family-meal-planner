@@ -21,6 +21,7 @@ model Tenant {
   chatThreads   ChatThread[]
   chatMessages  ChatMessage[]
   recipes       Recipe[]
+  pantryItems   PantryItem[]
   
   @@map("tenants")
 }
@@ -181,6 +182,7 @@ model ShoppingListItem {
   category        String?
   amount          Decimal? @db.Decimal(10, 2)
   unit            String?
+  note            String?  @db.Text
   checked         Boolean  @default(false)
   checkedByUserId String?  @map("checked_by_user_id")
   checkedAt       DateTime? @map("checked_at")
@@ -193,6 +195,20 @@ model ShoppingListItem {
   @@index([shoppingListId])
   @@index([category])
   @@map("shopping_list_items")
+}
+
+model PantryItem {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  name      String
+  amount    Decimal? @db.Decimal(10, 2)
+  unit      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("pantry_items")
 }
 
 model ChatThread {

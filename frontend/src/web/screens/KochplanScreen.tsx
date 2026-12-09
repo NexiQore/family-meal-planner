@@ -1,0 +1,45 @@
+import { Alert, Box, Button, CircularProgress, Container, Paper, Typography } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { getKochplan } from '../../shared/api/demoDataApi';
+
+export default function KochplanScreen() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const date = params.get('date') || '2026-12-24';
+  const query = useQuery({ queryKey: ['kochplan', date], queryFn: () => getKochplan(date) });
+  const plan = query.data;
+  const recipes = plan
+    ? Array.from(new Map(plan.steps.map((entry) => [entry.recipe, entry.color])).entries())
+    : [];
+  return <Container maxWidth="lg" sx={{ my: 4 }}><Paper elevation={3} sx={{ p: 4 }}>
+    <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>
+    <Typography variant="h3" component="h1" gutterBottom>
+      {plan ? `Zeitplan: Start ${plan.startAt}, Essen um ${plan.servedAt} (${plan.totalMinutes} Minuten)` : 'Kochplan'}
+    </Typography>
+    {recipes.length > 0 && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, mb: 3 }}>
+      {recipes.map(([recipe, color]) => <Box key={recipe} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
+        <Typography variant="h6">{recipe}</Typography>
+      </Box>)}
+    </Box>}
+    {query.isLoading && <Box sx={{ textAlign: 'center', p: 8 }}><CircularProgress /></Box>}
+    {query.error && <Alert severity="error">{(query.error as Error).message}</Alert>}
+    {plan && <Box sx={{ mt: 4 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', ml: 24, mb: 1 }}><Typography variant="body1">{plan.countdown ? `noch ${plan.totalMinutes} min` : plan.startAt}</Typography><Typography variant="body1">{plan.countdown ? 'noch 0 min' : plan.servedAt}</Typography></Box>
+      {plan.steps.map((entry) => {
+        const left = Math.min(100, (entry.startMinute / plan.totalMinutes) * 100);
+        const width = Math.max(4, Math.min(100 - left, (entry.durationMinutes / plan.totalMinutes) * 100));
+        return <Box key={entry.id} sx={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 2, alignItems: 'center', mb: 2 }}>
+          <Typography variant="h6" textAlign="right">{plan.countdown ? `noch ${entry.remainingMinutes} min` : entry.startTime}</Typography>
+          <Box sx={{ height: 58, bgcolor: 'grey.100', position: 'relative', borderRadius: 1 }}>
+            <Box title={entry.recipe} sx={{ position: 'absolute', left: `${left}%`, width: `${width}%`, height: '100%', bgcolor: entry.color, color: 'white', borderRadius: 1, px: 2, display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+              <Typography variant="body1" fontWeight={700} noWrap>{entry.step}</Typography>
+            </Box>
+          </Box>
+        </Box>;
+      })}
+    </Box>}
+  </Paper></Container>;
+}

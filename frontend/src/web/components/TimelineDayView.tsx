@@ -21,6 +21,7 @@ interface TimelineDayViewProps {
     onMealClick?: (meal: PlannedMeal) => void;
     onDateChange?: (date: Date) => void;
     onWeekChange?: (weekStart: Date) => void;
+    initialDate?: Date;
 }
 
 const DAY_NAMES_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -39,6 +40,9 @@ const MEAL_TYPE_COLORS: Record<string, string> = {
     snack: '#AB47BC',
 };
 
+const toLocalDateString = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
 // Generate time slots from 06:00 to 24:00
 // We have 19 hour marks: 06:00, 07:00, ..., 24:00
 // This represents 18 hours of time (06:00 to 24:00 = 18 hours)
@@ -52,24 +56,24 @@ const generateTimeSlots = () => {
 
 const TIME_SLOTS = generateTimeSlots();
 const TOTAL_HOURS = 18; // 06:00 to 24:00 = 18 hours
-const START_HOUR = 6; // Start at 06:00
 
 export default function TimelineDayView({
     meals,
     isLoading,
     onMealClick,
     onDateChange,
-    onWeekChange
+    onWeekChange,
+    initialDate
 }: TimelineDayViewProps) {
     const updateMealMutation = useUpdatePlannedMeal();
     const [currentDate, setCurrentDate] = useState<Date>(() => {
-        const today = new Date();
+        const today = initialDate ? new Date(initialDate) : new Date();
         today.setHours(0, 0, 0, 0);
         return today;
     });
 
     const [currentWeekStart, setCurrentWeekStart] = useState<Date>(() => {
-        const today = new Date();
+        const today = initialDate ? new Date(initialDate) : new Date();
         const dayOfWeek = today.getDay();
         const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
         const monday = new Date(today);
@@ -96,7 +100,7 @@ export default function TimelineDayView({
     }, {} as Record<string, PlannedMeal[]>);
 
     // Get current day's meals
-    const currentDateStr = currentDate.toISOString().split('T')[0];
+    const currentDateStr = toLocalDateString(currentDate);
     const currentDayMeals = mealsByDate[currentDateStr] || [];
 
     // Sort meals by meal_time
@@ -266,19 +270,21 @@ export default function TimelineDayView({
     };
 
     const weekDays = getWeekDays();
-    const currentDayIndex = weekDays.findIndex(
-        (d) => d.toISOString().split('T')[0] === currentDateStr
-    );
-
-    // Scroll to current time on mount
+    // Nach dem Rendern der Daten die erste Mahlzeit in den sichtbaren Bereich holen.
     useEffect(() => {
-        if (timelineRef.current && sortedMeals.length > 0) {
-            const now = new Date();
-            const currentHour = now.getHours();
-            const scrollPosition = ((currentHour - 6) / 18) * timelineRef.current.scrollHeight;
-            timelineRef.current.scrollTop = Math.max(0, scrollPosition - 200);
-        }
-    }, [sortedMeals.length, currentDateStr]);
+        const timeline = timelineRef.current;
+        const firstMeal = sortedMeals[0];
+        if (!timeline || !firstMeal) return;
+
+        const frame = window.requestAnimationFrame(() => {
+            const mealPosition = timeToPosition(firstMeal.meal_time) / 100;
+            const mealTop = mealPosition * timeline.scrollHeight;
+            const topPadding = Math.min(220, timeline.clientHeight * 0.3);
+            timeline.scrollTop = Math.max(0, mealTop - topPadding);
+        });
+
+        return () => window.cancelAnimationFrame(frame);
+    }, [currentDateStr, sortedMeals.length, sortedMeals[0]?.id, sortedMeals[0]?.meal_time]);
 
     const handlePreviousDay = () => {
         const prevDate = new Date(currentDate);
@@ -437,8 +443,8 @@ export default function TimelineDayView({
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-around', gap: 0.5 }}>
                     {weekDays.map((day, index) => {
-                        const dayStr = day.toISOString().split('T')[0];
-                        const isToday = dayStr === new Date().toISOString().split('T')[0];
+                        const dayStr = toLocalDateString(day);
+                        const isToday = dayStr === toLocalDateString(new Date());
                         const isSelected = dayStr === currentDateStr;
                         const dayMeals = mealsByDate[dayStr] || [];
 
@@ -534,7 +540,6 @@ export default function TimelineDayView({
                     {TIME_SLOTS.map((time, index) => {
                         // Calculate position using the same system as timeToPosition
                         // Hour 6 (index 0) = 0%, Hour 7 (index 1) = 1/18 * 100%, ..., Hour 24 (index 18) = 18/18 * 100% = 100%
-                        const hour = START_HOUR + index;
                         const position = (index / TOTAL_HOURS) * 100;
                         
                         return (
@@ -726,4 +731,3 @@ export default function TimelineDayView({
         </Box>
     );
 }
-

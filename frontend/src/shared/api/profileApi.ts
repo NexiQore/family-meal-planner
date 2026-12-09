@@ -1,6 +1,6 @@
 // Profile API client
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export interface Profile {
     user_id: string;
@@ -25,7 +25,7 @@ export interface UpdateProfileRequest {
 export async function getProfile(): Promise<Profile> {
     const token = localStorage.getItem('token');
     if (!token) {
-        throw new Error('No token found');
+        throw new Error('Kein Anmeldeschlüssel gefunden');
     }
 
     const response = await fetch(`${API_BASE_URL}/profiles/me`, {
@@ -37,7 +37,7 @@ export async function getProfile(): Promise<Profile> {
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Laden des Profils');
@@ -49,7 +49,7 @@ export async function getProfile(): Promise<Profile> {
 export async function updateProfile(data: UpdateProfileRequest): Promise<Profile> {
     const token = localStorage.getItem('token');
     if (!token) {
-        throw new Error('No token found');
+        throw new Error('Kein Anmeldeschlüssel gefunden');
     }
 
     const response = await fetch(`${API_BASE_URL}/profiles/me`, {
@@ -64,7 +64,7 @@ export async function updateProfile(data: UpdateProfileRequest): Promise<Profile
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Aktualisieren des Profils');
@@ -76,7 +76,7 @@ export async function updateProfile(data: UpdateProfileRequest): Promise<Profile
 export async function getTenantProfiles(): Promise<Profile[]> {
     const token = localStorage.getItem('token');
     if (!token) {
-        throw new Error('No token found');
+        throw new Error('Kein Anmeldeschlüssel gefunden');
     }
 
     const response = await fetch(`${API_BASE_URL}/profiles`, {
@@ -88,7 +88,7 @@ export async function getTenantProfiles(): Promise<Profile[]> {
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Laden der Profile');
@@ -96,4 +96,3 @@ export async function getTenantProfiles(): Promise<Profile[]> {
 
     return response.json();
 }
-

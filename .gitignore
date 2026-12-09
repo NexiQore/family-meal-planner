@@ -67,3 +67,8 @@ temp/
 .parcel-cache/
 .eslintcache
 
+
+# Demo
+.demo/
+frontend/dist/
+backend/dist/
