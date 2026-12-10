@@ -14,33 +14,32 @@ export default function KochplanScreen() {
   const recipes = plan
     ? Array.from(new Map(plan.steps.map((entry) => [entry.recipe, entry.color])).entries())
     : [];
-  return <Container maxWidth="lg" sx={{ my: 4 }}><Paper elevation={3} sx={{ p: 4 }}>
-    <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>
-    <Typography variant="h3" component="h1" gutterBottom>
+  return <Container maxWidth="lg" sx={{ my: narrow ? 1 : 4, px: narrow ? 1 : undefined }}><Paper elevation={3} sx={{ p: narrow ? 2 : 4 }}>
+    {!narrow && <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>}
+    <Typography variant={narrow ? 'subtitle1' : 'h3'} fontWeight={narrow ? 700 : undefined} component="h1" gutterBottom>
       {plan ? `Zeitplan: Start ${plan.startAt}, Essen um ${plan.servedAt} (${plan.totalMinutes} Minuten)` : 'Kochplan'}
     </Typography>
-    {recipes.length > 0 && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, mb: 3 }}>
+    {recipes.length > 0 && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: narrow ? 1.5 : 3, rowGap: narrow ? 0.25 : 3, mb: narrow ? 1 : 3 }}>
       {recipes.map(([recipe, color]) => <Box key={recipe} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <Box sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
-        <Typography variant="h6">{recipe}</Typography>
+        <Typography variant={narrow ? 'body2' : 'h6'}>{recipe}</Typography>
       </Box>)}
     </Box>}
     {query.isLoading && <Box sx={{ textAlign: 'center', p: 8 }}><CircularProgress /></Box>}
     {query.error && <Alert severity="error">{(query.error as Error).message}</Alert>}
-    {plan && <Box sx={{ mt: 4 }}>
+    {plan && <Box sx={{ mt: narrow ? 1 : 4 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', ml: narrow ? 0 : 24, mb: 1 }}><Typography variant="body1">{plan.countdown ? `noch ${plan.totalMinutes} min` : plan.startAt}</Typography><Typography variant="body1">{plan.countdown ? 'noch 0 min' : plan.servedAt}</Typography></Box>
       {narrow && plan.steps.map((entry) => {
         const left = Math.min(100, (entry.startMinute / plan.totalMinutes) * 100);
         const width = Math.max(3, Math.min(100 - left, (entry.durationMinutes / plan.totalMinutes) * 100));
-        return <Box key={entry.id} sx={{ mb: 2.5 }}>
-          <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5 }}>
-            <Typography variant="h6" fontWeight={700} sx={{ width: plan.countdown ? 128 : 76, flexShrink: 0, whiteSpace: 'nowrap' }}>{plan.countdown ? `noch ${entry.remainingMinutes} min` : entry.startTime}</Typography>
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body1" fontWeight={700}>{entry.step}</Typography>
-              <Typography variant="body2" color="text.secondary">{entry.recipe} · {entry.durationMinutes} min</Typography>
-            </Box>
+        return <Box key={entry.id} sx={{ mb: 1.25 }}>
+          <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
+            <Typography variant="subtitle1" fontWeight={700} sx={{ width: plan.countdown ? 92 : 52, flexShrink: 0, whiteSpace: 'nowrap', lineHeight: 1.3 }}>{plan.countdown ? `noch ${entry.remainingMinutes} min` : entry.startTime}</Typography>
+            <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: entry.color, flexShrink: 0 }} />
+            <Typography variant="body1" fontWeight={700} sx={{ lineHeight: 1.3 }}>{entry.step}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ ml: 'auto', whiteSpace: 'nowrap' }}>{entry.durationMinutes} min</Typography>
           </Box>
-          <Box sx={{ height: 8, bgcolor: 'grey.100', position: 'relative', borderRadius: 1, mt: 0.75 }}>
+          <Box sx={{ height: 6, bgcolor: 'grey.100', position: 'relative', borderRadius: 1, mt: 0.5 }}>
             <Box sx={{ position: 'absolute', left: `${left}%`, width: `${width}%`, height: '100%', bgcolor: entry.color, borderRadius: 1 }} />
           </Box>
         </Box>;
