@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { Box, Typography } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { setDemoMode } from '../../shared/demoMode';
 import { demoLogin } from '../../shared/api/demoApi';
 
 const destinations: Record<string, string> = {
+  wishes: '/wishes',
+  recipe: '/recipe',
   week: '/week-plan?date=2026-12-24',
   menu: '/menu?date=2026-12-24',
   shopping: '/shopping',
@@ -24,6 +27,7 @@ export default function DemoEntryScreen() {
     demoLogin(scenario)
       .then((response) => {
         if (!active) return;
+        setDemoMode();
         localStorage.setItem('token', response.token);
         queryClient.clear();
         navigate(destinations[view] || destinations.dashboard, { replace: true });

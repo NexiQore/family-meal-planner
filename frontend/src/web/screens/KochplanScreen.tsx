@@ -1,3 +1,4 @@
+import { isDemoMode } from '../../shared/demoMode';
 import { Alert, Box, Button, CircularProgress, Container, Paper, Typography, useMediaQuery } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useQuery } from '@tanstack/react-query';
@@ -15,7 +16,7 @@ export default function KochplanScreen() {
     ? Array.from(new Map(plan.steps.map((entry) => [entry.recipe, entry.color])).entries())
     : [];
   return <Container maxWidth="lg" sx={{ my: narrow ? 1 : 4, px: narrow ? 1 : undefined }}><Paper elevation={3} sx={{ p: narrow ? 2 : 4 }}>
-    {!narrow && <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>}
+    {!narrow && !isDemoMode() && <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>}
     <Typography variant={narrow ? 'subtitle1' : 'h3'} fontWeight={narrow ? 700 : undefined} component="h1" gutterBottom>
       {plan ? `Zeitplan: Start ${plan.startAt}, Essen um ${plan.servedAt} (${plan.totalMinutes} Minuten)` : 'Kochplan'}
     </Typography>

@@ -3,6 +3,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import { useQuery } from '@tanstack/react-query';
+import { isDemoMode } from '../../shared/demoMode';
 import { useNavigate } from 'react-router-dom';
 import { getPantry } from '../../shared/api/demoDataApi';
 
@@ -14,7 +15,7 @@ export default function PantryScreen() {
     { title: 'Fehlt', items: query.data?.missing || [], icon: <CancelIcon color="error" fontSize="large" />, color: 'error.main' },
   ];
   return <Container maxWidth="lg" sx={{ my: 4 }}><Paper elevation={3} sx={{ p: 4 }}>
-    <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>
+    {!isDemoMode() && <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>}
     <Typography variant="h3" component="h1" gutterBottom>Vorräte</Typography>
     {query.isLoading && <Box sx={{ textAlign: 'center', p: 8 }}><CircularProgress /></Box>}
     {query.error && <Alert severity="error">{(query.error as Error).message}</Alert>}

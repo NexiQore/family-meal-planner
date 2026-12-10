@@ -1,5 +1,6 @@
 // Meal Detail Screen - Shows detailed information about a planned meal
 
+import { isDemoMode } from '../../shared/demoMode';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
     Container,
@@ -55,13 +56,13 @@ export default function MealDetailScreen() {
                 <Alert severity="error">
                     {(error as Error)?.message || 'Mahlzeit nicht gefunden'}
                 </Alert>
-                <Button
+                {!isDemoMode() && (<Button
                     startIcon={<ArrowBackIcon />}
                     onClick={() => navigate('/week-plan')}
                     sx={{ mt: 2 }}
                 >
                     Zurück zum Wochenplan
-                </Button>
+                </Button>)}
             </Container>
         );
     }
@@ -71,13 +72,13 @@ export default function MealDetailScreen() {
             <Paper elevation={3} sx={{ p: 4 }}>
                 {/* Header */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-                    <Button
+                    {!isDemoMode() && (<Button
                         variant="outlined"
                         startIcon={<ArrowBackIcon />}
                         onClick={() => navigate('/week-plan')}
                     >
                         Zurück
-                    </Button>
+                    </Button>)}
                     <Box sx={{ flex: 1 }}>
                         <Typography variant="h4" component="h1" gutterBottom>
                             {meal.recipe?.title || 'Kein Rezept'}

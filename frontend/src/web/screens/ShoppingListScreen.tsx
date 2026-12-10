@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Checkbox, CircularProgress, Container, Divider, Paper, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isDemoMode } from '../../shared/demoMode';
 import { useNavigate } from 'react-router-dom';
 import { getShoppingList, toggleShoppingItem } from '../../shared/api/demoDataApi';
 
@@ -14,7 +15,7 @@ export default function ShoppingListScreen() {
   const items = query.data?.items || [];
 
   return <Container maxWidth="md" sx={{ my: 4 }}><Paper elevation={3} sx={{ p: 4 }}>
-    <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>
+    {!isDemoMode() && <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>}
     <Typography variant="h3" component="h1" gutterBottom>Einkaufsliste, {items.length} Punkte</Typography>
     {query.isLoading && <Box sx={{ textAlign: 'center', p: 8 }}><CircularProgress /></Box>}
     {query.error && <Alert severity="error">{(query.error as Error).message}</Alert>}

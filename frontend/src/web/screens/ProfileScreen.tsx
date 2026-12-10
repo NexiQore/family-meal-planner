@@ -1,5 +1,6 @@
 // Profile Screen - Overview and Edit
 
+import { isDemoMode } from '../../shared/demoMode';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -50,14 +51,14 @@ export default function ProfileScreen() {
             <Paper elevation={3} sx={{ p: 4 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Button
+                        {!isDemoMode() && (<Button
                             variant="outlined"
                             startIcon={<ArrowBackIcon />}
                             onClick={() => navigate('/dashboard')}
                             sx={{ minWidth: 'auto' }}
                         >
                             Zurück
-                        </Button>
+                        </Button>)}
                         <Typography variant="h4" component="h1">
                             Mein Profil
                         </Typography>

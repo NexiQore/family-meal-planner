@@ -94,7 +94,12 @@ function christmasMenu(scenario: Scenario): { start: string; serve: string; coun
 }
 
 function shoppingItems(scenario: Scenario): ItemSeed[] {
-  if (scenario === 'basis' || scenario === 'b') return [
+  if (scenario === 'basis') return [
+    { name: 'Garnelen', category: 'Fleisch', amount: 600, unit: 'g' }, { name: 'Entenbrust', category: 'Fleisch', amount: 6, unit: 'Stück' },
+    { name: 'Rotkohl', category: 'Gemüse', amount: 1, unit: 'Kopf' }, { name: 'Kartoffelklöße', category: 'Trocken', amount: 2, unit: 'Pakete' },
+    { name: 'Äpfel', category: 'Dessert', amount: 6, unit: 'Stück' }, { name: 'Vanilleeis', category: 'Dessert', amount: 1, unit: 'Packung' },
+  ];
+  if (scenario === 'b') return [
     { name: 'Garnelen', category: 'Fleisch', amount: 600, unit: 'g' },
     { name: 'Vanilleeis', category: 'Dessert', amount: 1, unit: 'Packung' },
   ];
@@ -120,6 +125,17 @@ function pantryItems(scenario: Scenario): PantrySeed[] {
   ];
 }
 
+const wishesBySlug: Record<string, string[]> = {
+  anna: ['Etwas Festliches, das sich gut vorbereiten lässt'],
+  thomas: ['Entenbrust, knusprig'],
+  mia: ['Bratapfel mit Vanilleeis'],
+  ben: ['Viele Klöße'],
+  ruth: ['Rotkohl wie früher'],
+  karl: ['Nichts Experimentelles'],
+  gerda: ['Eine leichte Suppe vorweg'],
+  heinz: ['Ente, gut durch'],
+};
+
 async function seedScenario(scenario: Scenario, passwordHash: string) {
   const menu = christmasMenu(scenario);
   const tenant = await prisma.tenant.create({ data: { name: 'Familie Muster' } });
@@ -144,7 +160,7 @@ async function seedScenario(scenario: Scenario, passwordHash: string) {
         passwordHash: index === 0 ? passwordHash : null,
         displayName: person[0],
         role: 'member',
-        profile: { create: { dietType: person[2], dislikes: person[3] ? [person[3]].flat() : [] } },
+        profile: { create: { dietType: person[2], dislikes: person[3] ? [person[3]].flat() : [], goals: (wishesBySlug[person[1]] || []).map((wish) => `wunsch:${wish}`) } },
       },
     });
   }

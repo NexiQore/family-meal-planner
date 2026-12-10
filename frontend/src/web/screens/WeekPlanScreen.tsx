@@ -1,5 +1,6 @@
 // Week Plan Screen - Meal Planning Calendar View
 
+import { isDemoMode } from '../../shared/demoMode';
 import { useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -79,24 +80,24 @@ export default function WeekPlanScreen() {
             <Paper elevation={3} sx={{ p: 4 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Button
+                        {!isDemoMode() && (<Button
                             variant="outlined"
                             startIcon={<ArrowBackIcon />}
                             onClick={() => navigate('/dashboard')}
                         >
                             Zurück
-                        </Button>
+                        </Button>)}
                         <Typography variant="h4" component="h1">
                             Wochenplan
                         </Typography>
                     </Box>
-                    <Button
+                    {!isDemoMode() && (<Button
                         variant="contained"
                         startIcon={<RefreshIcon />}
                         onClick={handleGeneratePlan}
                     >
                         Plan generieren
-                    </Button>
+                    </Button>)}
                 </Box>
 
                 {error && (

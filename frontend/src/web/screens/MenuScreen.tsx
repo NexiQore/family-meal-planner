@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Container, Grid, Paper, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import { isDemoMode } from '../../shared/demoMode';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getPlannedMeals, PlannedMeal } from '../../shared/api/mealApi';
@@ -41,7 +42,7 @@ export default function MenuScreen() {
 
   return (
     <Container maxWidth="lg" sx={{ my: 4 }}><Paper elevation={3} sx={{ p: 4 }}>
-      <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>
+      {!isDemoMode() && <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>}
       <Typography variant="h3" component="h1" gutterBottom>Weihnachtsmenü, {formattedDate}, {people} Personen</Typography>
       {query.isLoading && <Box sx={{ textAlign: 'center', p: 8 }}><CircularProgress /></Box>}
       {query.error && <Alert severity="error">{(query.error as Error).message}</Alert>}
