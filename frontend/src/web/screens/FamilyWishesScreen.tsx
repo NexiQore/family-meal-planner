@@ -22,7 +22,7 @@ export default function FamilyWishesScreen() {
                             <Box sx={{ width: 38, height: 38, borderRadius: '50%', bgcolor: person.farbe, color: '#fff', fontWeight: 800, display: 'grid', placeItems: 'center', fontSize: 16, boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.25)' }}>{person.name.slice(0, 1)}</Box>
                             <Box sx={{ minWidth: 0 }}>
                                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                                    <Typography sx={{ fontWeight: 800, fontSize: 14.5, lineHeight: 1.15 }}>{person.name} <Box component="span" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: 11 }}>· {person.rolle}</Box></Typography>
+                                    <Typography sx={{ fontWeight: 800, fontSize: 14.5, lineHeight: 1.15 }}>{person.name}</Typography>
                                     {person.hinweis && <Chip size="small" label={person.hinweis} sx={{ height: 19, fontSize: 10, bgcolor: person.id === 'ella' ? '#E8EEF6' : '#EAF4EC', color: '#244C38' }} />}
                                 </Box>
                                 <Box sx={{ display: 'flex', gap: 0.75, alignItems: 'flex-start', mt: 0.25 }}>
