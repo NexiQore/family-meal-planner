@@ -12,6 +12,7 @@ import DemoEntryScreen from './screens/DemoEntryScreen';
 import MenuScreen from './screens/MenuScreen';
 import ShoppingListScreen from './screens/ShoppingListScreen';
 import PantryScreen from './screens/PantryScreen';
+import FamilyWishesScreen from './screens/FamilyWishesScreen';
 import KochplanScreen from './screens/KochplanScreen';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -49,6 +50,10 @@ function App() {
               <ProfileScreen />
             </ProtectedRoute>
           }
+        />
+        <Route
+          path="/wishes"
+          element={<ProtectedRoute><FamilyWishesScreen /></ProtectedRoute>}
         />
         <Route
           path="/chat"

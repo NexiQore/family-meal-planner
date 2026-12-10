@@ -7,7 +7,8 @@ import { getPlannedMeals } from '../../shared/api/mealApi';
 import { demoLogin } from '../../shared/api/demoApi';
 
 const destinations: Record<string, string> = {
-  wishes: '/profile',
+  wishes: '/wishes',
+  profile: '/profile',
   week: '/week-plan?date=2026-12-25',
   menu: '/menu?date=2026-12-25',
   shopping: '/shopping',
