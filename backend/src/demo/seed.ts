@@ -49,39 +49,39 @@ function christmasMenu(scenario: Scenario): { start: string; serve: string; coun
     start: '17:30', serve: '19:00', countdown: false,
     recipes: [
       recipe('Zwiebelsuppe', 6, ['gang:vorspeise', 'vegan'], [step(1, 'Zwiebeln schneiden und rösten', 25, 0), step(2, 'Suppe köcheln lassen', 30, 25)], [ingredient('Zwiebeln', 1, 'kg')]),
-      recipe('Kartoffelgratin', 6, ['gang:hauptgang', 'wunsch:Oma Ruth'], [step(1, 'Kartoffeln schichten', 20, 10), step(2, 'Gratin backen', 60, 30)], [ingredient('Kartoffeln', 2, 'kg'), ingredient('Sahne', 400, 'ml')]),
-      recipe('Bratapfel', 6, ['gang:dessert', 'wunsch:Mia'], [step(1, 'Äpfel füllen und backen', 35, 45)], [ingredient('Äpfel', 6, 'Stück')]),
+      recipe('Kartoffelgratin', 6, ['gang:hauptgang', 'wunsch:Lena'], [step(1, 'Kartoffeln schichten', 20, 10), step(2, 'Gratin backen', 60, 30)], [ingredient('Kartoffeln', 2, 'kg'), ingredient('Sahne', 400, 'ml')]),
+      recipe('Bratapfel', 6, ['gang:dessert', 'wunsch:Sophie'], [step(1, 'Äpfel füllen und backen', 35, 45)], [ingredient('Äpfel', 6, 'Stück')]),
     ],
   };
 
   if (scenario === 'd') return {
     start: '18:15', serve: '19:00', countdown: true,
     recipes: [
-      recipe('Rosa Entenbrust aus der Pfanne mit Apfelrotkohl und Klößen aus dem Beutel', 6, ['gang:hauptgang', 'ente', 'wunsch:Opa Karl und Thomas'], [
+      recipe('Rosa Entenbrust aus der Pfanne mit Apfelrotkohl und Klößen aus dem Beutel', 6, ['gang:hauptgang', 'ente', 'wunsch:Daniel und Simone'], [
         step(1, 'Rotkohl erhitzen', 35, 0),
         step(2, 'Klöße garen', 20, 10),
         step(3, 'Ente in der Pfanne braten', 25, 20),
       ], [ingredient('Entenbrust', 6, 'Stück'), ingredient('Rotkohl', 1, 'Glas'), ingredient('Kartoffelklöße', 2, 'Beutel')]),
-      recipe('Bratapfel Mikrowellen-Express', 6, ['gang:dessert', 'wunsch:Mia'], [step(1, 'Bratapfel in der Mikrowelle garen', 5, 40)], [ingredient('Äpfel', 6, 'Stück')]),
+      recipe('Bratapfel Mikrowellen-Express', 6, ['gang:dessert', 'wunsch:Sophie'], [step(1, 'Bratapfel in der Mikrowelle garen', 5, 40)], [ingredient('Äpfel', 6, 'Stück')]),
     ],
   };
 
   const servings = scenario === 'a' ? 8 : 6;
-  const soup = recipe('Kürbis-Orangen-Suppe mit gerösteten Haselnüssen', servings, ['gang:vorspeise', 'vegan', 'wunsch:Anna'], [
+  const soup = recipe('Kürbis-Orangen-Suppe mit gerösteten Haselnüssen', servings, ['gang:vorspeise', 'vegan', 'wunsch:Mama'], [
     step(1, 'Kürbis und Zwiebeln schneiden', 30, 0), step(2, 'Suppe kochen, pürieren und mit Orange abschmecken', 40, 30),
   ], [ingredient('Kürbis', 1.5, 'kg'), ingredient('Orangen', 2, 'Stück'), ingredient('Haselnüsse', 80, 'g'), ingredient('Zwiebeln', 2, 'Stück')]);
   const duck = scenario === 'b'
-    ? recipe('Rosa Entenbrust aus der Pfanne mit Orangenjus, Apfelrotkohl und Kartoffelklößen', 6, ['gang:hauptgang', 'ente', 'ofen defekt', 'wunsch:Opa Karl und Thomas'], [
+    ? recipe('Rosa Entenbrust aus der Pfanne mit Orangenjus, Apfelrotkohl und Kartoffelklößen', 6, ['gang:hauptgang', 'ente', 'ofen defekt', 'wunsch:Daniel und Simone'], [
       step(1, 'Apfelrotkohl im Topf schmoren', 90, 30), step(2, 'Orangenjus ansetzen', 25, 110), step(3, 'Entenbrust braten', 25, 175), step(4, 'Klöße garen', 30, 190),
     ], [ingredient('Entenbrust', 6, 'Stück'), ingredient('Rotkohl', 1, 'Kopf'), ingredient('Äpfel', 3, 'Stück'), ingredient('Kartoffelklöße', 2, 'Pakete')], 'Ofen defekt – alles auf Herd und Pfanne. Kundendienst Ofen: 27.12.')
-    : recipe('Rosa Entenbrust mit Orangenjus, Apfelrotkohl und Kartoffelklößen mit Butterbröseln', servings, ['gang:hauptgang', 'ente', 'wunsch:Opa Karl und Thomas'], [
+    : recipe('Rosa Entenbrust mit Orangenjus, Apfelrotkohl und Kartoffelklößen mit Butterbröseln', servings, ['gang:hauptgang', 'ente', 'wunsch:Daniel und Simone'], [
       step(1, 'Apfelrotkohl ansetzen', 90, 30), step(2, 'Entenbrust vorbereiten und Jus ansetzen', 25, 110), step(3, 'Entenbrust braten und ruhen lassen', 55, 155), step(4, 'Kartoffelklöße garen, in Butterbröseln wenden', 30, 190),
     ], [ingredient('Entenbrust', servings, 'Stück'), ingredient('Orangen', 2, 'Stück'), ingredient('Rotkohl', 1, 'Kopf'), ingredient('Äpfel', 3, 'Stück'), ingredient('Kartoffelklöße', 2, 'Pakete')]);
   const apple = scenario === 'b'
-    ? recipe('Bratapfel aus dem Topf mit Marzipan, Mandeln und Vanillesoße', 6, ['gang:dessert', 'ofen defekt', 'wunsch:Mia'], [
+    ? recipe('Bratapfel aus dem Topf mit Marzipan, Mandeln und Vanillesoße', 6, ['gang:dessert', 'ofen defekt', 'wunsch:Sophie'], [
       step(1, 'Äpfel füllen', 20, 170), step(2, 'Apfel im Topf garen', 40, 190),
     ], [ingredient('Äpfel', 6, 'Stück'), ingredient('Marzipan', 150, 'g'), ingredient('Vanillesoße', 1, 'Packung')], 'Ofen defekt – gart im Topf mit Deckel auf dem Herd.')
-    : recipe('Bratapfel mit Marzipan, Mandeln und Vanillesoße', servings, ['gang:dessert', 'wunsch:Mia'], [
+    : recipe('Bratapfel mit Marzipan, Mandeln und Vanillesoße', servings, ['gang:dessert', 'wunsch:Sophie'], [
       step(1, 'Äpfel füllen', 20, 170), step(2, 'Bratäpfel backen', 40, 190),
     ], [ingredient('Äpfel', servings, 'Stück'), ingredient('Marzipan', 150, 'g'), ingredient('Mandeln', 60, 'g'), ingredient('Vanillesoße', 1, 'Packung')]);
 
@@ -90,13 +90,13 @@ function christmasMenu(scenario: Scenario): { start: string; serve: string; coun
 
 type DayMeal = { time: string; gang: string; title: string; wish?: string };
 const eveMeals: DayMeal[] = [
-  { time: '18:30', gang: 'vorspeise', title: 'Feldsalat mit Birne, Walnüssen und mildem Ziegenkäse', wish: 'Anna' },
-  { time: '18:30', gang: 'hauptgang', title: 'Lauwarmer Kartoffelsalat mit Apfel, Gewürzgurke und feinen Würstchen', wish: 'Ben' },
-  { time: '18:30', gang: 'dessert', title: 'Zimtparfait mit heißen Sauerkirschen', wish: 'Mia' },
+  { time: '18:30', gang: 'vorspeise', title: 'Feldsalat mit Birne, Walnüssen und mildem Ziegenkäse', wish: 'Mama' },
+  { time: '18:30', gang: 'hauptgang', title: 'Lauwarmer Kartoffelsalat mit Apfel, Gewürzgurke und feinen Würstchen', wish: 'Junior' },
+  { time: '18:30', gang: 'dessert', title: 'Zimtparfait mit heißen Sauerkirschen', wish: 'Sophie' },
 ];
 const boxingDayMeals: DayMeal[] = [
   { time: '13:00', gang: 'vorspeise', title: 'Geräucherte Forellencreme auf Pumpernickel mit Meerrettich' },
-  { time: '13:00', gang: 'hauptgang', title: 'Zanderfilet auf gebratenen Kloßtalern mit warmem Apfelrotkohl', wish: 'Oma Ruth' },
+  { time: '13:00', gang: 'hauptgang', title: 'Regenbogenforelle auf gebratenen Kloßtalern mit warmem Apfelrotkohl', wish: 'Lena' },
   { time: '13:00', gang: 'dessert', title: 'Stollencreme mit Orange und Vanille' },
 ];
 
@@ -136,12 +136,13 @@ async function seedScenario(scenario: Scenario, passwordHash: string) {
   const tenant = await prisma.tenant.create({ data: { name: 'Familie Muster' } });
   const people = [
     ['Martin (Gastgeber)', 'martin', 'omnivore', [], ['simple', 'stars']],
-    ['Anna (Partnerin)', 'anna', 'omnivore', ['Rosenkohl'], ['stars']],
-    ['Thomas (Bruder)', 'thomas', 'omnivore', ['Innereien'], ['down_to_earth']],
-    ['Mia (Tochter)', 'mia', 'omnivore', ['Pilze'], ['exclusive']],
-    ['Ben (Sohn)', 'ben', 'omnivore', ['Krustentiere (Allergie)'], ['simple']],
-    ['Oma Ruth', 'ruth', 'omnivore', ['rohes Fleisch'], ['down_to_earth']],
-    ['Opa Karl', 'karl', 'omnivore', ['Ziegenkäse'], ['exclusive']],
+    ['Mama (Familie)', 'mama', 'omnivore', ['Rosenkohl'], ['stars']],
+    ['Junior (Familie)', 'junior', 'omnivore', ['Krustentiere (Allergie)'], ['simple']],
+    ['Sophie (Familie)', 'sophie', 'omnivore', ['Pilze'], ['exclusive']],
+    ['Lena (Familie)', 'lena', 'omnivore', ['rohes Fleisch'], ['down_to_earth']],
+    ['Daniel (Freunde)', 'daniel', 'omnivore', ['Innereien'], ['down_to_earth']],
+    ['Simone (Freunde)', 'simone', 'omnivore', ['Ziegenkäse'], ['exclusive']],
+    ['Greg (Freunde)', 'greg', 'omnivore', [], ['simple']],
     ...(scenario === 'a' ? [
       ['Gerda Berger (Schwiegereltern)', 'gerda', 'omnivore', [], []],
       ['Heinz Berger (Schwiegereltern)', 'heinz', 'omnivore', [], []],

@@ -6,6 +6,8 @@ import { isDemoMode } from '../../shared/demoMode';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getPlannedMeals, PlannedMeal } from '../../shared/api/mealApi';
+import { useEffect } from 'react';
+import StarIcon from '@mui/icons-material/Star';
 
 const gangOrder = ['vorspeise', 'hauptgang', 'dessert'];
 const gangLabels: Record<string, string> = { vorspeise: 'Vorspeise', hauptgang: 'Hauptgang', dessert: 'Dessert' };
@@ -44,7 +46,65 @@ const DAYS = [
   { date: '2026-12-26', label: '2. Feiertag' },
 ];
 
+const HOLIDAY_NAMES: Record<string, string> = { '2026-12-24': 'Heiligabend', '2026-12-25': '1. Feiertag', '2026-12-26': '2. Feiertag' };
+const TAGE: Record<string, string> = { '2026-12-24': '24.12.', '2026-12-25': '25.12.', '2026-12-26': '26.12.' };
+
+// Demo: alle drei Feiertage untereinander, per postMessage von der Bühne scrollbar
+function MenuDays() {
+  const [params] = useSearchParams();
+  const startDate = params.get('date');
+  const query = useQuery({ queryKey: ['menu-days'], queryFn: () => getPlannedMeals('2026-12-24', '2026-12-26') });
+  const all = query.data || [];
+  useEffect(() => {
+    if (!query.data || !startDate || !TAGE[startDate]) return;
+    const el = document.querySelector(`[data-tag="${TAGE[startDate]}"]`) as HTMLElement | null;
+    if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8));
+  }, [query.data, startDate]);
+  return (
+    <Container maxWidth="lg" sx={{ my: 1.5 }}>
+      <Paper elevation={0} sx={{ p: 2, border: '1px solid #E6DFCF' }}>
+        <Typography variant="h4" component="h1" sx={{ whiteSpace: 'nowrap' }}>Weihnachtsmenü</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>24. bis 26. Dezember</Typography>
+        {query.isLoading && <Box sx={{ textAlign: 'center', p: 6 }}><CircularProgress /></Box>}
+        {Object.keys(TAGE).map((day) => {
+          const list = all.filter((meal) => (meal.date || '').slice(0, 10) === day).sort((a, b) => (a.meal_time || '').localeCompare(b.meal_time || '') || gangOrder.indexOf(gangOf(a)) - gangOrder.indexOf(gangOf(b)));
+          if (!list.length) return null;
+          const long = new Date(`${day}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+          return (
+            <Box key={day} data-tag={TAGE[day]} sx={{ mt: 2.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.25 }}>
+                <Typography variant="h6" sx={{ whiteSpace: 'nowrap' }}>{long}</Typography>
+                <Chip size="small" icon={<StarIcon sx={{ fontSize: 14, color: '#A8842F !important' }} />} label={HOLIDAY_NAMES[day]} sx={{ bgcolor: '#FBF3DC', color: '#5A4513', border: '1px solid #C9A24B' }} />
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+                {list.map((meal) => {
+                  const wish = (meal.recipe?.tags.find((tag) => tag.startsWith('wunsch:')) || '').slice(7);
+                  return (
+                    <Box key={meal.id} sx={{ p: 1.5, bgcolor: '#fff', border: '1px solid #E6DFCF', borderLeft: '5px solid #C9A24B', borderRadius: 3, boxShadow: '0 2px 8px rgba(42,58,51,.06)' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
+                        <Typography sx={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#A8842F' }}>{gangLabels[gangOf(meal)]}</Typography>
+                        <Typography sx={{ fontSize: 13, fontWeight: 800, color: 'text.secondary' }}>{meal.meal_time}</Typography>
+                      </Box>
+                      <Typography sx={{ fontWeight: 700, lineHeight: 1.3, fontSize: 16, textWrap: 'balance' }}>{meal.recipe?.title}</Typography>
+                      {wish && <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600, color: '#7A2A2A' }}>♥ Wunsch: {wish}</Typography>}
+                    </Box>
+                  );
+                })}
+              </Box>
+            </Box>
+          );
+        })}
+      </Paper>
+    </Container>
+  );
+}
+
 export default function MenuScreen() {
+  if (isDemoMode() && window.matchMedia('(max-width: 600px)').matches) return <MenuDays />;
+  return <MenuScreenClassic />;
+}
+
+function MenuScreenClassic() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const date = params.get('date') || '2026-12-25';
