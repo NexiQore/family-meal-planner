@@ -24,10 +24,10 @@ const step = (number: number, instruction: string, time: number, start: number):
   start_minute: start,
 });
 
-function recipe(title: string, servings: number, tags: string[], instructions: Instruction[], ingredients: Ingredient[]): RecipeSeed {
+function recipe(title: string, servings: number, tags: string[], instructions: Instruction[], ingredients: Ingredient[], note?: string): RecipeSeed {
   return {
     title,
-    description: `Festliches Gericht: ${title}.`,
+    description: note ? `Festliches Gericht: ${title}. ${note}` : `Festliches Gericht: ${title}.`,
     servings,
     tags,
     instructions,
@@ -70,30 +70,31 @@ function christmasMenu(scenario: Scenario): { start: string; serve: string; coun
   const soup = recipe('Kürbissuppe', servings, ['gang:vorspeise', 'vegan'], [
     step(1, 'Kürbis und Zwiebeln schneiden', 30, 0), step(2, 'Suppe kochen und pürieren', 40, 30),
   ], [ingredient('Kürbis', 1.5, 'kg'), ingredient('Zwiebeln', 2, 'Stück')]);
-  const prawns = recipe('Garnelen in Knoblauchbutter', 6, ['gang:vorspeise', 'fisch'], [
+  const prawns = recipe('Garnelen in Knoblauchbutter', 6, ['gang:vorspeise', 'fisch'], scenario === 'b' ? [
+    step(1, 'Butter', 30, 180), step(2, 'Braten', 25, 210),
+  ] : [
     step(1, 'Knoblauchbutter vorbereiten', 15, 180), step(2, 'Garnelen braten', 12, 213),
   ], [ingredient('Garnelen', 600, 'g'), ingredient('Butter', 100, 'g')]);
-  const duck = recipe('Entenbrust mit Rotkohl und Kartoffelklößen', scenario === 'b' ? 5 : servings, ['gang:hauptgang', 'ente', ...(scenario === 'b' ? ['spur:alle'] : [])], [
-    step(1, 'Rotkohl ansetzen', 90, 30), step(2, 'Entenbrust vorbereiten', 25, 110), step(3, 'Entenbrust braten und ruhen lassen', 55, 155), step(4, 'Kartoffelklöße garen', 30, 190),
-  ], [ingredient('Entenbrust', scenario === 'b' ? 5 : servings, 'Stück'), ingredient('Rotkohl', 1, 'Kopf'), ingredient('Kartoffelklöße', 2, 'Pakete')]);
-  const apple = recipe('Bratapfel mit Vanilleeis', scenario === 'b' ? 5 : servings, ['gang:dessert', ...(scenario === 'b' ? ['spur:alle'] : [])], [
-    step(1, 'Äpfel füllen', 20, 170), step(2, 'Bratäpfel backen', 40, 190),
-  ], [ingredient('Äpfel', scenario === 'b' ? 5 : servings, 'Stück'), ingredient('Vanilleeis', 1, 'Packung')]);
+  const duck = scenario === 'b'
+    ? recipe('Entenbrust aus der Pfanne mit Rotkohl und Kartoffelklößen', 6, ['gang:hauptgang', 'ente', 'ofen defekt'], [
+      step(1, 'Rotkohl im Topf schmoren', 90, 30), step(2, 'Würzen', 25, 110), step(3, 'Braten', 25, 175), step(4, 'Klöße', 30, 190),
+    ], [ingredient('Entenbrust', 6, 'Stück'), ingredient('Rotkohl', 1, 'Kopf'), ingredient('Kartoffelklöße', 2, 'Pakete')], 'Ofen defekt – alles auf Herd und Pfanne. Kundendienst Ofen: 27.12.')
+    : recipe('Entenbrust mit Rotkohl und Kartoffelklößen', servings, ['gang:hauptgang', 'ente'], [
+      step(1, 'Rotkohl ansetzen', 90, 30), step(2, 'Entenbrust vorbereiten', 25, 110), step(3, 'Entenbrust braten und ruhen lassen', 55, 155), step(4, 'Kartoffelklöße garen', 30, 190),
+    ], [ingredient('Entenbrust', servings, 'Stück'), ingredient('Rotkohl', 1, 'Kopf'), ingredient('Kartoffelklöße', 2, 'Pakete')]);
+  const apple = scenario === 'b'
+    ? recipe('Bratapfel aus dem Topf mit Vanilleeis', 6, ['gang:dessert', 'ofen defekt'], [
+      step(1, 'Äpfel', 20, 170), step(2, 'Apfel im Topf', 40, 190),
+    ], [ingredient('Äpfel', 6, 'Stück'), ingredient('Vanilleeis', 1, 'Packung')], 'Ofen defekt – gart im Topf mit Deckel auf dem Herd.')
+    : recipe('Bratapfel mit Vanilleeis', servings, ['gang:dessert'], [
+      step(1, 'Äpfel füllen', 20, 170), step(2, 'Bratäpfel backen', 40, 190),
+    ], [ingredient('Äpfel', servings, 'Stück'), ingredient('Vanilleeis', 1, 'Packung')]);
 
-  if (scenario === 'b') {
-    const wellington = recipe('Pilz-Wellington mit Rotkohl und Kartoffelklößen', 1, ['gang:hauptgang', 'vegan', 'spur:vegan'], [
-      step(1, 'Pilzfüllung rösten', 35, 95), step(2, 'Wellington formen', 20, 135), step(3, 'Wellington backen', 45, 165),
-    ], [ingredient('Champignons', 800, 'g'), ingredient('Blätterteig', 2, 'Rollen'), ingredient('Walnüsse', 150, 'g')]);
-    const veganApple = recipe('Bratapfel mit Hafersahne', 1, ['gang:dessert', 'vegan', 'spur:vegan'], [
-      step(1, 'Veganen Bratapfel füllen', 15, 175), step(2, 'Bratapfel backen', 40, 190),
-    ], [ingredient('Apfel', 1, 'Stück'), ingredient('Hafersahne', 400, 'ml')]);
-    return { start: '15:00', serve: '19:00', countdown: false, recipes: [soup, duck, wellington, apple, veganApple] };
-  }
-  return { start: '15:00', serve: '19:00', countdown: false, recipes: [scenario === 'basis' ? prawns : soup, duck, apple] };
+  return { start: '15:00', serve: '19:00', countdown: false, recipes: [scenario === 'basis' || scenario === 'b' ? prawns : soup, duck, apple] };
 }
 
 function shoppingItems(scenario: Scenario): ItemSeed[] {
-  if (scenario === 'basis') return [
+  if (scenario === 'basis' || scenario === 'b') return [
     { name: 'Garnelen', category: 'Fleisch', amount: 600, unit: 'g' },
     { name: 'Vanilleeis', category: 'Dessert', amount: 1, unit: 'Packung' },
   ];
@@ -102,12 +103,6 @@ function shoppingItems(scenario: Scenario): ItemSeed[] {
     { name: 'Entenbrust', category: 'Fleisch', amount: 8, unit: 'Stück' }, { name: 'Sahne', category: 'Milch', amount: 400, unit: 'ml' }, { name: 'Butter', category: 'Milch', amount: 250, unit: 'g' },
     { name: 'Kartoffelklöße', category: 'Trocken', amount: 2, unit: 'Pakete' }, { name: 'Gewürze', category: 'Trocken', amount: 1, unit: 'Set' },
     { name: 'Äpfel', category: 'Dessert', amount: 8, unit: 'Stück' }, { name: 'Vanilleeis', category: 'Dessert', amount: 1, unit: 'Packung' },
-  ];
-  if (scenario === 'b') return [
-    { name: 'Champignons', category: 'Gemüse', amount: 800, unit: 'g' }, { name: 'Blätterteig', category: 'Trocken', amount: 2, unit: 'Rollen', note: 'vegan' },
-    { name: 'Walnüsse', category: 'Trocken', amount: 150, unit: 'g' }, { name: 'Hafersahne', category: 'Milch', amount: 400, unit: 'ml' },
-    { name: 'Entenbrust', category: 'Fleisch', amount: 5, unit: 'Stück' }, { name: 'Rotkohl', category: 'Gemüse', amount: 1, unit: 'Kopf' },
-    { name: 'Kartoffelklöße', category: 'Trocken', amount: 2, unit: 'Pakete' }, { name: 'Äpfel', category: 'Dessert', amount: 6, unit: 'Stück' },
   ];
   if (scenario === 'c') return [{ name: 'Sahne', category: 'Milch', amount: 400, unit: 'ml', note: 'Tankstelle' }];
   return [
@@ -134,7 +129,7 @@ async function seedScenario(scenario: Scenario, passwordHash: string) {
     ['Mia (9)', 'mia', 'omnivore', []],
     ['Ben (6)', 'ben', 'omnivore', ['Fisch', 'Garnelen']],
     ['Oma Ruth (Gast)', 'ruth', 'omnivore', []],
-    ['Opa Karl (Gast)', 'karl', scenario === 'b' ? 'vegan' : 'omnivore', []],
+    ['Opa Karl (Gast)', 'karl', 'omnivore', []],
     ...(scenario === 'a' ? [
       ['Gerda Berger (Schwiegereltern)', 'gerda', 'omnivore', []],
       ['Heinz Berger (Schwiegereltern)', 'heinz', 'omnivore', []],
