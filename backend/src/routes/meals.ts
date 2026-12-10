@@ -273,6 +273,8 @@ router.get('/planned/:id', authenticateToken, async (req: AuthRequest, res) => {
                         cookTimeMinutes: true,
                         difficulty: true,
                         tags: true,
+                        ingredients: true,
+                        instructions: true,
                     },
                 },
                 alternatives: {
