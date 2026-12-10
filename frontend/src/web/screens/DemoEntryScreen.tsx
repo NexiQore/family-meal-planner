@@ -40,7 +40,7 @@ export default function DemoEntryScreen() {
           }).catch((reason: Error) => active && setError(reason.message || 'Rezept konnte nicht geladen werden'));
           return;
         }
-        navigate(destinations[view] || destinations.dashboard, { replace: true });
+        navigate((destinations[view] || destinations.dashboard) + window.location.search, { replace: true });
       })
       .catch((reason: Error) => active && setError(reason.message || 'Demo konnte nicht geladen werden'));
     return () => { active = false; };
