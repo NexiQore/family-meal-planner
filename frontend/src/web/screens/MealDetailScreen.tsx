@@ -11,7 +11,6 @@ import {
     Chip,
     CircularProgress,
     Alert,
-    Divider,
     List,
     ListItem,
     ListItemText,
@@ -27,13 +26,6 @@ const MEAL_TYPE_LABELS: Record<string, string> = {
     lunch: 'Mittagessen',
     dinner: 'Abendessen',
     snack: 'Snack',
-};
-
-const MEAL_TYPE_COLORS: Record<string, string> = {
-    breakfast: '#FFB74D',
-    lunch: '#66BB6A',
-    dinner: '#42A5F5',
-    snack: '#AB47BC',
 };
 
 export default function MealDetailScreen() {
@@ -71,6 +63,7 @@ export default function MealDetailScreen() {
     const recipe = meal.recipe;
     const wish = (recipe?.tags.find((tag) => tag.startsWith('wunsch:')) || '').slice(7);
     const visibleTags = (recipe?.tags || []).filter((tag) => !tag.startsWith('gang:') && !tag.startsWith('spur:') && !tag.startsWith('wunsch:'));
+    const isDuckRecipe = recipe?.tags.includes('ente');
     const dateLabel = new Date(`${meal.date}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
     const facts = [
         recipe?.servings ? { icon: <PeopleIcon fontSize="small" />, text: `${recipe.servings} Portionen` } : null,
@@ -97,6 +90,8 @@ export default function MealDetailScreen() {
                     )}
                 </Box>
 
+                {isDuckRecipe && <Box component="img" src="/entenbrust-weihnachten.png" alt="Entenbrust mit Apfelrotkohl, Klößen und Soße" sx={{ display: 'block', width: '100%', height: { xs: 205, sm: 300 }, objectFit: 'cover' }} />}
+
                 <Box sx={{ px: 2.5, py: 2.5 }}>
                     {recipe?.description && (
                         <Typography variant="body1" color="text.secondary" sx={{ textWrap: 'pretty' }}>{recipe.description}</Typography>
@@ -117,6 +112,11 @@ export default function MealDetailScreen() {
                             {visibleTags.map((tag) => <Chip key={tag} label={tag} size="small" variant="outlined" />)}
                         </Box>
                     )}
+
+                    {isDuckRecipe && <Box sx={{ mt: 2.5, p: 1.5, borderRadius: 3, bgcolor: '#FBF3DC', borderLeft: '4px solid #C9A24B' }}>
+                        <Typography sx={{ ...label, mb: .5 }}>Vorbereitung</Typography>
+                        <Typography variant="body2">Rotkohl und Soßenansatz am Vortag zubereiten. Entenbrust 30 Minuten vor dem Braten aus dem Kühlschrank nehmen und trocken tupfen.</Typography>
+                    </Box>}
 
                     {recipe?.ingredients && recipe.ingredients.length > 0 && (
                         <Box sx={{ mt: 3 }}>

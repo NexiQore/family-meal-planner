@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getPlannedMeals, PlannedMeal } from '../../shared/api/mealApi';
 import { useEffect } from 'react';
 import StarIcon from '@mui/icons-material/Star';
+import { stageScroll } from '../../shared/stageBridge';
 
 const gangOrder = ['vorspeise', 'hauptgang', 'dessert'];
 const gangLabels: Record<string, string> = { vorspeise: 'Vorspeise', hauptgang: 'Hauptgang', dessert: 'Dessert' };
@@ -60,6 +61,12 @@ function MenuDays() {
     const el = document.querySelector(`[data-tag="${TAGE[startDate]}"]`) as HTMLElement | null;
     if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8));
   }, [query.data, startDate]);
+  useEffect(() => {
+    if (!query.data || params.get('scroll') !== '1') return;
+    const down = window.setTimeout(() => stageScroll(Math.max(0, document.documentElement.scrollHeight - window.innerHeight), 4800), 900);
+    const up = window.setTimeout(() => stageScroll(0, 3200), 6500);
+    return () => { window.clearTimeout(down); window.clearTimeout(up); };
+  }, [params, query.data]);
   return (
     <Container maxWidth="lg" sx={{ my: 1.5 }}>
       <Paper elevation={0} sx={{ p: 2, border: '1px solid #E6DFCF' }}>
@@ -94,13 +101,19 @@ function MenuDays() {
             </Box>
           );
         })}
+        <Box sx={{ mt: 2.5, p: 1.5, bgcolor: '#EEF5F0', borderRadius: 3 }}>
+          <Typography sx={{ fontSize: 11, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: '#2F6B4F' }}>Weitere Wünsche als Optionen</Typography>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: .65, mt: 1 }}>
+            {['Garnelen', 'Glutenfreie Pasta', 'Käsefondue', 'Steak', 'Sushi', 'Raclette'].map((option) => <Chip key={option} size="small" label={option} sx={{ bgcolor: '#fff' }} />)}
+          </Box>
+        </Box>
       </Paper>
     </Container>
   );
 }
 
 export default function MenuScreen() {
-  if (isDemoMode() && window.matchMedia('(max-width: 600px)').matches) return <MenuDays />;
+  if (isDemoMode()) return <MenuDays />;
   return <MenuScreenClassic />;
 }
 

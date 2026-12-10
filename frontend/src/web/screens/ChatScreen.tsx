@@ -10,8 +10,6 @@ import {
     Box,
     Button,
     List,
-    ListItem,
-    ListItemText,
     IconButton,
     Dialog,
     DialogTitle,
@@ -257,4 +255,3 @@ export default function ChatScreen() {
         </Container>
     );
 }
-

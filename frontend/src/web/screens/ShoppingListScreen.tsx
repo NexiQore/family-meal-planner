@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Container, Paper, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Container, Paper, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isDemoMode } from '../../shared/demoMode';
 import { useNavigate } from 'react-router-dom';
-import { getShoppingList, toggleShoppingItem } from '../../shared/api/demoDataApi';
+import { getPantry, getShoppingList, toggleShoppingItem } from '../../shared/api/demoDataApi';
 
 const emojis: [string, string][] = [
   ['kürbis', '🎃'], ['rotkohl', '🥬'], ['orange', '🍊'], ['apfel', '🍎'], ['äpfel', '🍎'], ['ente', '🦆'], ['sahne', '🥛'], ['vanille', '🍮'],
@@ -23,6 +23,7 @@ export default function ShoppingListScreen() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const query = useQuery({ queryKey: ['shopping-list'], queryFn: getShoppingList });
+  const pantryQuery = useQuery({ queryKey: ['pantry-reconciliation'], queryFn: getPantry });
   const toggle = useMutation({ mutationFn: toggleShoppingItem, onSuccess: () => client.invalidateQueries({ queryKey: ['shopping-list'] }) });
   const items = query.data?.items || [];
   const [leaving, setLeaving] = useState<string[]>([]);
@@ -63,13 +64,16 @@ export default function ShoppingListScreen() {
     return () => window.removeEventListener('message', onMessage);
   }, [runDemo]);
   useEffect(() => {
-    if (!query.data || !new URLSearchParams(window.location.search).has('auto')) return;
+    const params = new URLSearchParams(window.location.search);
+    if (!query.data || (!params.has('auto') && params.get('scroll') !== '1')) return;
     const timer = setTimeout(() => void runDemo(), 2000);
     return () => clearTimeout(timer);
   }, [query.data, runDemo]);
 
   const open = items.filter((item) => !item.checked);
   const done = items.filter((item) => item.checked);
+  const stocked = (pantryQuery.data?.available || []).filter((item) => ['butter', 'mehl', 'kartoffeln'].includes(item.name.toLocaleLowerCase('de-DE')));
+  const categories = [...new Set(open.map((item) => item.category || 'Sonstiges'))];
   const tile = (item: (typeof items)[number], isDone: boolean) => {
     const out = leaving.includes(item.id);
     return <Box key={item.id} data-item={item.id} onClick={() => !out && tap(item.id)} sx={{
@@ -92,7 +96,14 @@ export default function ShoppingListScreen() {
     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{open.length} offen · {done.length} gekauft</Typography>
     {query.isLoading && <Box sx={{ textAlign: 'center', p: 8 }}><CircularProgress /></Box>}
     {query.error && <Alert severity="error">{(query.error as Error).message}</Alert>}
-    <Box sx={grid}>{open.map((item) => tile(item, false))}</Box>
+    {stocked.length > 0 && <Box sx={{ mt: 1.5, p: 1.25, borderRadius: 3, bgcolor: '#EEF5F0', border: '1px solid #D6E6D9' }}>
+      <Typography sx={{ fontSize: 11, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: '#2F6B4F' }}>Vorratsabgleich · bereits vorhanden</Typography>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: .6, mt: .8 }}>{stocked.map((item) => <Chip key={item.id} size="small" label={`✓ ${item.name} entfernt`} sx={{ bgcolor: '#fff' }} />)}</Box>
+    </Box>}
+    {categories.map((category) => <Box key={category}>
+      <Typography sx={{ mt: 2, fontSize: 12, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: 'secondary.dark' }}>{category}</Typography>
+      <Box sx={grid}>{open.filter((item) => (item.category || 'Sonstiges') === category).map((item) => tile(item, false))}</Box>
+    </Box>)}
     {!query.isLoading && !open.length && <Typography sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Alles gekauft 🎉</Typography>}
     {done.length > 0 && <>
       <Typography sx={{ mt: 3, fontSize: 12, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', color: 'secondary.dark' }}>Zuletzt gekauft</Typography>

@@ -8,7 +8,6 @@ import {
     Chip,
     IconButton,
     CircularProgress,
-    Alert,
 } from '@mui/material';
 import ArrowBackIosIcon from '@mui/icons-material/ArrowBackIos';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
@@ -295,4 +294,3 @@ export default function WeekCalendar({ meals, isLoading, onMealClick, onDateChan
         </Box>
     );
 }
-

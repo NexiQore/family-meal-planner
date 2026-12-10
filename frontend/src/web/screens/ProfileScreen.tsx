@@ -22,7 +22,7 @@ const FESTIVE_GOALS = [
     { key: 'down_to_earth', icon: <EcoOutlinedIcon fontSize="small" />, hint: 'vertraute Klassiker' },
 ] as const;
 
-const GOAL_SENTENCE = 'Besonders auf Sterneniveau, bodenständig und einfach zuzubereiten.';
+const GOAL_SENTENCE = 'Besonders auf Sterneniveau, bodenständig und einfach zuzubereiten';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
@@ -136,7 +136,7 @@ export default function ProfileScreen() {
                         </Box>
                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', mt: 1.5, p: 1.5, borderRadius: 3, bgcolor: '#EEF5F0', color: '#1F4D3A' }}>
                             <AutoAwesomeIcon fontSize="small" sx={{ mt: '2px', color: '#C9A24B' }} />
-                            <Typography variant="body2" sx={{ fontWeight: 600, textWrap: 'pretty' }}>{GOAL_SENTENCE}</Typography>
+                            <Typography sx={{ fontWeight: 700, whiteSpace: 'nowrap', fontSize: { xs: 9.5, sm: 14 } }}>{GOAL_SENTENCE}</Typography>
                         </Box>
                         {otherGoals.length > 0 && (
                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1.5 }}>

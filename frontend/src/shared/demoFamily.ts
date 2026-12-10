@@ -1,12 +1,20 @@
-// Demo-Familie für die Wünsche-Ansicht (Keynote). Reine Anzeigedaten, keine API.
-export type FamilyMember = { name: string; rolle: string; wunsch: string; abneigung: string; ziel: string; farbe: string };
+// Bühnendaten für die Wunschansicht. Die Reihenfolge folgt der Masterfassung.
+export type FamilyMember = {
+  id: string;
+  name: string;
+  rolle: string;
+  wunsch: string;
+  hinweis?: string;
+  farbe: string;
+};
 
 export const FAMILY: FamilyMember[] = [
-  { name: 'Mama', rolle: 'Familie', wunsch: 'Ente mit Klößen und viel Soße', abneigung: 'Rosenkohl', ziel: 'Klassisch', farbe: '#2F6B4F' },
-  { name: 'Junior', rolle: 'Familie', wunsch: 'Garnelen', abneigung: 'Pilze', ziel: 'Einfach', farbe: '#C9A24B' },
-  { name: 'Sophie', rolle: 'Familie', wunsch: 'Etwas Veganes', abneigung: 'Fleisch', ziel: 'Vegan', farbe: '#B23A3A' },
-  { name: 'Lena', rolle: 'Familie', wunsch: 'Käsefondue', abneigung: 'Innereien', ziel: 'Gemütlich', farbe: '#5B7F95' },
-  { name: 'Daniel', rolle: 'Freunde', wunsch: 'Steak', abneigung: 'Ziegenkäse', ziel: 'Herzhaft', farbe: '#7A5C99' },
-  { name: 'Simone', rolle: 'Freunde', wunsch: 'Sushi', abneigung: 'Koriander', ziel: 'Leicht', farbe: '#A8842F' },
-  { name: 'Greg', rolle: 'Freunde', wunsch: 'Raclette', abneigung: 'nichts', ziel: 'Gesellig', farbe: '#4A8B6F' },
+  { id: 'mama', name: 'Mama', rolle: 'Familie', wunsch: 'Ente mit Klößen und viel Soße', farbe: '#8E3B46' },
+  { id: 'junior', name: 'Junior', rolle: 'Kind', wunsch: 'Garnelen', farbe: '#C58B2A' },
+  { id: 'sophie', name: 'Sophie', rolle: 'Kind', wunsch: 'Glutenfreie Pasta', hinweis: 'glutenfrei', farbe: '#4E7C59' },
+  { id: 'ella', name: 'Ella', rolle: 'Familienmitglied', wunsch: 'Käsefondue', hinweis: 'Ella aus der Familie', farbe: '#657DA0' },
+  { id: 'daniel', name: 'Daniel', rolle: 'Freund', wunsch: 'Steak', farbe: '#76558B' },
+  { id: 'simone', name: 'Simone', rolle: 'Freundin', wunsch: 'Sushi', farbe: '#A16C38' },
+  { id: 'greg', name: 'Greg', rolle: 'Freund', wunsch: 'Raclette', farbe: '#397B71' },
+  { id: 'schwiegereltern', name: 'Schwiegereltern', rolle: '2 Personen', wunsch: 'Kartoffelsalat mit Würstchen', farbe: '#6A6259' },
 ];

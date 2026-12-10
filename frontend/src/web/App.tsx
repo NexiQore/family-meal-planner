@@ -15,6 +15,8 @@ import ShoppingListScreen from './screens/ShoppingListScreen';
 import PantryScreen from './screens/PantryScreen';
 import FamilyWishesScreen from './screens/FamilyWishesScreen';
 import KochplanScreen from './screens/KochplanScreen';
+import ChallengeScreen from './screens/ChallengeScreen';
+import LiveCookingScreen from './screens/LiveCookingScreen';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -89,6 +91,8 @@ function App() {
           path="/kochplan"
           element={<ProtectedRoute><KochplanScreen /></ProtectedRoute>}
         />
+        <Route path="/challenge" element={<ProtectedRoute><ChallengeScreen /></ProtectedRoute>} />
+        <Route path="/cook" element={<ProtectedRoute><LiveCookingScreen /></ProtectedRoute>} />
         <Route
           path="/meals/:mealId"
           element={

@@ -365,7 +365,7 @@ router.post('/planned', authenticateToken, async (req: AuthRequest, res) => {
         }
 
         // Create planned meal
-        const plannedMeal = await prisma.plannedMeal.create({
+        const plannedMeal = await (prisma.plannedMeal as any).create({
             data: {
                 tenantId,
                 date: new Date(date),
@@ -400,7 +400,7 @@ router.post('/planned', authenticateToken, async (req: AuthRequest, res) => {
                 });
 
                 if (altRecipe) {
-                    await prisma.mealAlternative.create({
+                    await (prisma.mealAlternative as any).create({
                         data: {
                             plannedMealId: plannedMeal.id,
                             recipeId: altRecipeId,
@@ -410,7 +410,7 @@ router.post('/planned', authenticateToken, async (req: AuthRequest, res) => {
             }
         }
 
-        const result = await prisma.plannedMeal.findUnique({
+        const result = await (prisma.plannedMeal as any).findUnique({
             where: { id: plannedMeal.id },
             include: {
                 recipe: {
@@ -779,4 +779,3 @@ router.delete('/planned/:id', authenticateToken, async (req: AuthRequest, res) =
 });
 
 export default router;
-
