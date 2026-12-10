@@ -67,7 +67,9 @@ function christmasMenu(scenario: Scenario): { start: string; serve: string; coun
   };
 
   const servings = scenario === 'a' ? 8 : 6;
-  const soup = recipe('Kürbis-Orangen-Suppe mit gerösteten Haselnüssen', servings, ['gang:vorspeise', 'vegan', 'wunsch:Anna'], [
+  const soup = recipe('Kürbis-Orangen-Suppe mit gerösteten Haselnüssen', servings, ['gang:vorspeise', 'vegan', 'wunsch:Anna'], scenario === 'a' ? [
+    step(1, 'Tisch ausziehen und für 8 Personen eindecken', 20, 0), step(2, 'Kürbis und Zwiebeln schneiden', 30, 0), step(3, 'Suppe kochen, pürieren und mit Orange abschmecken', 40, 30),
+  ] : [
     step(1, 'Kürbis und Zwiebeln schneiden', 30, 0), step(2, 'Suppe kochen, pürieren und mit Orange abschmecken', 40, 30),
   ], [ingredient('Kürbis', 1.5, 'kg'), ingredient('Orangen', 2, 'Stück'), ingredient('Haselnüsse', 80, 'g'), ingredient('Zwiebeln', 2, 'Stück')]);
   const duck = scenario === 'b'
