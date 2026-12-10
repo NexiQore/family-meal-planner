@@ -2,7 +2,7 @@ import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Containe
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import FavoriteIcon from '@mui/icons-material/Favorite';
-import { isDemoMode } from '../../shared/demoMode';
+import { getDemoScenario, isDemoMode } from '../../shared/demoMode';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getPlannedMeals, PlannedMeal } from '../../shared/api/mealApi';
@@ -54,13 +54,16 @@ const TAGE: Record<string, string> = { '2026-12-24': '24.12.', '2026-12-25': '25
 function MenuDays() {
   const [params] = useSearchParams();
   const startDate = params.get('date');
+  const scenario = getDemoScenario();
+  const isEightPeople = scenario === 'a';
+  const visibleDays = isEightPeople ? ['2026-12-25'] : Object.keys(TAGE);
   const query = useQuery({ queryKey: ['menu-days'], queryFn: () => getPlannedMeals('2026-12-24', '2026-12-26') });
   const all = query.data || [];
   useEffect(() => {
-    if (!query.data || !startDate || !TAGE[startDate]) return;
+    if (!query.data || isEightPeople || !startDate || !TAGE[startDate]) return;
     const el = document.querySelector(`[data-tag="${TAGE[startDate]}"]`) as HTMLElement | null;
     if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8));
-  }, [query.data, startDate]);
+  }, [isEightPeople, query.data, startDate]);
   useEffect(() => {
     if (!query.data || params.get('scroll') !== '1') return;
     const down = window.setTimeout(() => stageScroll(Math.max(0, document.documentElement.scrollHeight - window.innerHeight), 4800), 900);
@@ -70,10 +73,12 @@ function MenuDays() {
   return (
     <Container maxWidth="lg" sx={{ my: 1.5 }}>
       <Paper elevation={0} sx={{ p: 2, border: '1px solid #E6DFCF' }}>
-        <Typography variant="h4" component="h1" sx={{ whiteSpace: 'nowrap' }}>Weihnachtsmenü</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>24. bis 26. Dezember</Typography>
+        <Box sx={{ animation: isEightPeople ? 'menuTitleIn .6s ease both' : undefined, '@keyframes menuTitleIn': { from: { opacity: 0, transform: 'translateY(-8px)' }, to: { opacity: 1, transform: 'translateY(0)' } } }}>
+          <Typography variant="h4" component="h1" sx={{ whiteSpace: 'nowrap' }}>{isEightPeople ? 'Planung für 8' : 'Weihnachtsmenü'}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{isEightPeople ? 'Menü und Mengen aktualisiert' : '24. bis 26. Dezember'}</Typography>
+        </Box>
         {query.isLoading && <Box sx={{ textAlign: 'center', p: 6 }}><CircularProgress /></Box>}
-        {Object.keys(TAGE).map((day) => {
+        {visibleDays.map((day) => {
           const list = all.filter((meal) => (meal.date || '').slice(0, 10) === day).sort((a, b) => (a.meal_time || '').localeCompare(b.meal_time || '') || gangOrder.indexOf(gangOf(a)) - gangOrder.indexOf(gangOf(b)));
           if (!list.length) return null;
           const long = new Date(`${day}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -84,15 +89,16 @@ function MenuDays() {
                 <Chip size="small" icon={<StarIcon sx={{ fontSize: 14, color: '#A8842F !important' }} />} label={HOLIDAY_NAMES[day]} sx={{ bgcolor: '#FBF3DC', color: '#5A4513', border: '1px solid #C9A24B' }} />
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
-                {list.map((meal) => {
+                {list.map((meal, index) => {
                   const wish = (meal.recipe?.tags.find((tag) => tag.startsWith('wunsch:')) || '').slice(7);
                   return (
-                    <Box key={meal.id} sx={{ p: 1.5, bgcolor: '#fff', border: '1px solid #E6DFCF', borderLeft: '5px solid #C9A24B', borderRadius: 3, boxShadow: '0 2px 8px rgba(42,58,51,.06)' }}>
+                    <Box key={meal.id} sx={{ p: 1.5, bgcolor: '#fff', border: '1px solid #E6DFCF', borderLeft: '5px solid #C9A24B', borderRadius: 3, boxShadow: '0 2px 8px rgba(42,58,51,.06)', ...(isEightPeople && day === '2026-12-25' ? { opacity: 0, animation: 'menuCardIn .6s ease forwards', animationDelay: `${.55 + index * .7}s`, '@keyframes menuCardIn': { from: { opacity: 0, transform: 'translateX(18px)', backgroundColor: '#FBF3DC' }, to: { opacity: 1, transform: 'translateX(0)', backgroundColor: '#fff' } } } : {}) }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
                         <Typography sx={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#A8842F' }}>{gangLabels[gangOf(meal)]}</Typography>
                         <Typography sx={{ fontSize: 13, fontWeight: 800, color: 'text.secondary' }}>{meal.meal_time}</Typography>
                       </Box>
                       <Typography sx={{ fontWeight: 700, lineHeight: 1.3, fontSize: 16, textWrap: 'balance' }}>{meal.recipe?.title}</Typography>
+                      {isEightPeople && day === '2026-12-25' && <Chip size="small" label={`${meal.recipe?.servings || 8} Portionen`} sx={{ mt: .75, bgcolor: '#EEF5F0', color: '#1F4D3A' }} />}
                       {wish && <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 600, color: '#7A2A2A' }}>♥ Wunsch: {wish}</Typography>}
                     </Box>
                   );

@@ -1,6 +1,6 @@
 // Meal Detail Screen - Shows detailed information about a planned meal
 
-import { isDemoMode } from '../../shared/demoMode';
+import { getDemoScenario, isDemoMode } from '../../shared/demoMode';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
     Container,
@@ -20,6 +20,8 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import PeopleIcon from '@mui/icons-material/People';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import { usePlannedMeal } from '../../shared/hooks/useMeals';
+import { useEffect } from 'react';
+import { stageScroll } from '../../shared/stageBridge';
 
 const MEAL_TYPE_LABELS: Record<string, string> = {
     breakfast: 'Frühstück',
@@ -32,6 +34,14 @@ export default function MealDetailScreen() {
     const { mealId } = useParams<{ mealId: string }>();
     const navigate = useNavigate();
     const { data: meal, isLoading, error } = usePlannedMeal(mealId || '', !!mealId);
+    const replacement = isDemoMode() && getDemoScenario() === 'c';
+
+    useEffect(() => {
+        if (!replacement || !meal) return;
+        const down = window.setTimeout(() => stageScroll(Math.max(0, document.documentElement.scrollHeight - window.innerHeight), 1900), 2600);
+        const up = window.setTimeout(() => stageScroll(0, 1500), 5400);
+        return () => { window.clearTimeout(down); window.clearTimeout(up); };
+    }, [meal, replacement]);
 
     if (isLoading) {
         return (
@@ -74,7 +84,7 @@ export default function MealDetailScreen() {
 
     return (
         <Container maxWidth="md" sx={{ mt: { xs: 1.5, sm: 4 }, mb: 3 }}>
-            <Paper elevation={0} sx={{ overflow: 'hidden', border: '1px solid #E6DFCF' }}>
+            <Paper elevation={0} sx={{ overflow: 'hidden', border: '1px solid #E6DFCF', animation: replacement ? 'recipeIn .65s ease both' : undefined, '@keyframes recipeIn': { from: { opacity: 0, transform: 'translateY(12px)' }, to: { opacity: 1, transform: 'translateY(0)' } } }}>
                 <Box sx={{ background: 'linear-gradient(135deg, #1F4D3A 0%, #2F6B4F 100%)', color: '#fff', px: 2.5, py: 2.5 }}>
                     {!isDemoMode() && (
                         <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/week-plan')} sx={{ color: '#fff', mb: 1, ml: -1 }}>Zurück</Button>
@@ -85,6 +95,7 @@ export default function MealDetailScreen() {
                     <Typography variant="h4" component="h1" sx={{ mt: 0.75, textWrap: 'balance', fontSize: { xs: '1.45rem', sm: '1.9rem' } }}>
                         {recipe?.title || 'Kein Rezept'}
                     </Typography>
+                    {replacement && <Chip size="small" label="Neues Menü · Alternative bestätigt" sx={{ mt: 1.5, bgcolor: '#F1E2B8', color: '#173D30', fontWeight: 800, animation: 'replacementIn .7s .5s ease both', '@keyframes replacementIn': { from: { opacity: 0, transform: 'translateX(-16px)' }, to: { opacity: 1, transform: 'translateX(0)' } } }} />}
                     {wish && (
                         <Chip size="small" icon={<FavoriteIcon sx={{ fontSize: 14, color: '#B23A3A !important' }} />} label={`Wunsch: ${wish}`} sx={{ mt: 1.5, bgcolor: '#FBF3DC', color: '#5A4513' }} />
                     )}
@@ -119,7 +130,7 @@ export default function MealDetailScreen() {
                     </Box>}
 
                     {recipe?.ingredients && recipe.ingredients.length > 0 && (
-                        <Box sx={{ mt: 3 }}>
+                        <Box sx={{ mt: 3, ...(replacement ? { animation: 'recipeSectionIn .6s 1.2s ease both', '@keyframes recipeSectionIn': { from: { opacity: 0, transform: 'translateY(16px)' }, to: { opacity: 1, transform: 'translateY(0)' } } } : {}) }}>
                             <Typography sx={label}>Zutaten</Typography>
                             {recipe.ingredients.map((item) => (
                                 <Box key={item.name} sx={{ display: 'flex', justifyContent: 'space-between', py: 0.75, borderBottom: '1px solid #EFE9DA' }}>
@@ -131,7 +142,7 @@ export default function MealDetailScreen() {
                     )}
 
                     {recipe?.instructions && recipe.instructions.length > 0 && (
-                        <Box sx={{ mt: 3 }}>
+                        <Box sx={{ mt: 3, ...(replacement ? { animation: 'recipeSectionIn .6s 2s ease both' } : {}) }}>
                             <Typography sx={label}>Zubereitung</Typography>
                             {recipe.instructions.map((entry) => (
                                 <Box key={entry.step} sx={{ display: 'grid', gridTemplateColumns: '30px 1fr', gap: 1.25, py: 0.75 }}>
