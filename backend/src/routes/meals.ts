@@ -299,7 +299,30 @@ router.get('/planned/:id', authenticateToken, async (req: AuthRequest, res) => {
             return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Geplante Mahlzeit nicht gefunden' } });
         }
 
-        res.json(plannedMeal);
+        // Gleiche Form wie die Liste (recipe, date), damit die Detailansicht das Rezept anzeigt
+        const mealDate = new Date(plannedMeal.weekPlan.weekStartDate);
+        mealDate.setUTCHours(0, 0, 0, 0);
+        mealDate.setUTCDate(mealDate.getUTCDate() + plannedMeal.dayOfWeek);
+        res.json({
+            id: plannedMeal.id,
+            date: mealDate.toISOString().split('T')[0],
+            meal_type: plannedMeal.mealType || 'dinner',
+            meal_time: plannedMeal.mealTime || null,
+            recipe: plannedMeal.mainDish ? {
+                id: plannedMeal.mainDish.id,
+                title: plannedMeal.mainDish.title,
+                description: plannedMeal.mainDish.description,
+                servings: plannedMeal.mainDish.servings,
+                prep_time_minutes: plannedMeal.mainDish.prepTimeMinutes,
+                cook_time_minutes: plannedMeal.mainDish.cookTimeMinutes,
+                difficulty: plannedMeal.mainDish.difficulty,
+                tags: plannedMeal.mainDish.tags,
+            } : null,
+            notes: null,
+            mealAlternatives: plannedMeal.alternatives
+                .filter((alt) => alt.alternativeDish !== null)
+                .map((alt) => ({ id: alt.id, recipe: alt.alternativeDish })),
+        });
     } catch (error) {
         console.error('Get planned meal error:', error);
         res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Fehler beim Laden der geplanten Mahlzeit' } });

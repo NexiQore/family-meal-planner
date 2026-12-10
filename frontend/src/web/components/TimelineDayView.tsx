@@ -1,6 +1,5 @@
 // Timeline Day View Component - Shows meals on a timeline from 06:00 to 24:00
 
-import { isDemoMode } from '../../shared/demoMode';
 import { useState, useEffect, useRef } from 'react';
 import {
     Box,
@@ -280,7 +279,7 @@ export default function TimelineDayView({
         const frame = window.requestAnimationFrame(() => {
             const mealPosition = timeToPosition(firstMeal.meal_time) / 100;
             const mealTop = mealPosition * timeline.scrollHeight;
-            const topPadding = isDemoMode() ? 24 : Math.min(220, timeline.clientHeight * 0.3);
+            const topPadding = Math.min(220, timeline.clientHeight * 0.3);
             timeline.scrollTop = Math.max(0, mealTop - topPadding);
         });
 
@@ -537,7 +536,7 @@ export default function TimelineDayView({
             >
                 {/* Time slots */}
                 {/* Use the same coordinate system as meal positioning: 0% = 06:00, 100% = 24:00 */}
-                <Box sx={{ position: 'relative', minHeight: isDemoMode() ? '4200px' : '2000px' }}>
+                <Box sx={{ position: 'relative', minHeight: '2000px' }}>
                     {TIME_SLOTS.map((time, index) => {
                         // Calculate position using the same system as timeToPosition
                         // Hour 6 (index 0) = 0%, Hour 7 (index 1) = 1/18 * 100%, ..., Hour 24 (index 18) = 18/18 * 100% = 100%

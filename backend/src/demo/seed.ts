@@ -125,22 +125,11 @@ function pantryItems(scenario: Scenario): PantrySeed[] {
   ];
 }
 
-const wishesBySlug: Record<string, string[]> = {
-  anna: ['Etwas Festliches, das sich gut vorbereiten lässt'],
-  thomas: ['Entenbrust, knusprig'],
-  mia: ['Bratapfel mit Vanilleeis'],
-  ben: ['Viele Klöße'],
-  ruth: ['Rotkohl wie früher'],
-  karl: ['Nichts Experimentelles'],
-  gerda: ['Eine leichte Suppe vorweg'],
-  heinz: ['Ente, gut durch'],
-};
-
 async function seedScenario(scenario: Scenario, passwordHash: string) {
   const menu = christmasMenu(scenario);
   const tenant = await prisma.tenant.create({ data: { name: 'Familie Muster' } });
   const people = [
-    ['Anna Muster (Mutter)', 'anna', 'omnivore', []],
+    ['Anna Muster (Mutter)', 'anna', 'omnivore', ['Rosenkohl']],
     ['Thomas Muster (Vater)', 'thomas', 'omnivore', []],
     ['Mia (9)', 'mia', 'omnivore', []],
     ['Ben (6)', 'ben', 'omnivore', ['Fisch', 'Garnelen']],
@@ -160,7 +149,7 @@ async function seedScenario(scenario: Scenario, passwordHash: string) {
         passwordHash: index === 0 ? passwordHash : null,
         displayName: person[0],
         role: 'member',
-        profile: { create: { dietType: person[2], dislikes: person[3] ? [person[3]].flat() : [], goals: (wishesBySlug[person[1]] || []).map((wish) => `wunsch:${wish}`) } },
+        profile: { create: { dietType: person[2], dislikes: person[3] ? [person[3]].flat() : [], goals: person[1] === 'anna' ? ['complex'] : [] } },
       },
     });
   }

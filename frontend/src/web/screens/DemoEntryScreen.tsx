@@ -3,11 +3,11 @@ import { Box, Typography } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { setDemoMode } from '../../shared/demoMode';
+import { getPlannedMeals } from '../../shared/api/mealApi';
 import { demoLogin } from '../../shared/api/demoApi';
 
 const destinations: Record<string, string> = {
-  wishes: '/wishes',
-  recipe: '/recipe',
+  wishes: '/profile',
   week: '/week-plan?date=2026-12-24',
   menu: '/menu?date=2026-12-24',
   shopping: '/shopping',
@@ -30,6 +30,14 @@ export default function DemoEntryScreen() {
         setDemoMode();
         localStorage.setItem('token', response.token);
         queryClient.clear();
+        if (view === 'recipe') {
+          // bestehende Rezept-/Mahlzeitenansicht des Hauptgangs am 24.12.
+          getPlannedMeals('2026-12-24', '2026-12-24').then((meals) => {
+            const main = meals.find((meal) => meal.recipe?.tags.includes('gang:hauptgang')) || meals[0];
+            if (active) navigate(main ? `/meals/${main.id}` : destinations.dashboard, { replace: true });
+          }).catch((reason: Error) => active && setError(reason.message || 'Rezept konnte nicht geladen werden'));
+          return;
+        }
         navigate(destinations[view] || destinations.dashboard, { replace: true });
       })
       .catch((reason: Error) => active && setError(reason.message || 'Demo konnte nicht geladen werden'));

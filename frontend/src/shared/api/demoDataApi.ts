@@ -52,17 +52,3 @@ export const getShoppingList = async () => read<{ id: string | null; items: List
 export const toggleShoppingItem = async (id: string) => read<ListItem>(await fetch(`${API_BASE_URL}/shopping-list/items/${id}`, { method: 'PATCH', headers: headers() }));
 export const getPantry = async () => read<{ available: PantryItem[]; missing: ListItem[] }>(await fetch(`${API_BASE_URL}/pantry`, { headers: headers() }));
 export const getKochplan = async (date: string) => read<Kochplan>(await fetch(`${API_BASE_URL}/kochplan?date=${encodeURIComponent(date)}`, { headers: headers() }));
-
-export interface DemoWish { id: string; name: string; dislikes: string[]; wishes: string[] }
-export interface DemoRecipe {
-  id: string; time: string | null; title: string; description?: string | null; servings: number; tags: string[];
-  ingredients: { name: string; amount: number; unit: string }[];
-  instructions: { step: number; instruction: string; time_minutes: number; start_minute: number }[];
-}
-async function demoGet<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}/demo/${path}`, { headers: headers() });
-  if (!response.ok) throw new Error('Demo-Daten konnten nicht geladen werden');
-  return response.json();
-}
-export const getWishes = () => demoGet<DemoWish[]>('wishes');
-export const getDemoRecipes = () => demoGet<DemoRecipe[]>('recipes');
