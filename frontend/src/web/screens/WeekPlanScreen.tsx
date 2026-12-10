@@ -130,6 +130,7 @@ export default function WeekPlanScreen() {
                         meals={meals || []}
                         isLoading={isLoading}
                         initialDate={initialDate}
+                        preselect={!!requestedDate}
                         onMealClick={handleMealClick}
                         onShiftWeek={(days) => { const d = new Date(startDate); d.setDate(d.getDate() + days); handleDateChange(d); }}
                     />

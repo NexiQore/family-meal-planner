@@ -22,7 +22,7 @@ const FESTIVE_GOALS = [
     { key: 'down_to_earth', icon: <EcoOutlinedIcon fontSize="small" />, hint: 'vertraute Klassiker' },
 ] as const;
 
-const GOAL_SENTENCE = 'Etwas Besonderes auf Sterneniveau – aber einfach zubereitet.';
+const GOAL_SENTENCE = 'Besonders auf Sterneniveau, bodenständig und einfach zuzubereiten.';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
