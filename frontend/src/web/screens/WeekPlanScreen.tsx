@@ -16,6 +16,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import AddIcon from '@mui/icons-material/Add';
 import { usePlannedMeals } from '../../shared/hooks/useMeals';
 import TimelineDayView from '../components/TimelineDayView';
+import WeekAgenda from '../components/WeekAgenda';
 import { PlannedMeal } from '../../shared/api/mealApi';
 
 const toLocalDateString = (date: Date) =>
@@ -76,8 +77,8 @@ export default function WeekPlanScreen() {
     };
 
     return (
-        <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-            <Paper elevation={3} sx={{ p: 4 }}>
+        <Container maxWidth="lg" sx={{ mt: { xs: 1.5, sm: 4 }, mb: 3 }}>
+            <Paper elevation={isDemoMode() ? 0 : 3} sx={{ p: { xs: 2, sm: 4 }, ...(isDemoMode() ? { border: '1px solid #E6DFCF' } : {}) }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                         {!isDemoMode() && (<Button
@@ -87,7 +88,7 @@ export default function WeekPlanScreen() {
                         >
                             Zurück
                         </Button>)}
-                        <Typography variant="h4" component="h1">
+                        <Typography variant="h4" component="h1" sx={{ whiteSpace: 'nowrap' }}>
                             Wochenplan
                         </Typography>
                     </Box>
@@ -123,6 +124,15 @@ export default function WeekPlanScreen() {
                             Ersten Plan erstellen
                         </Button>
                     </Box>
+                ) : isDemoMode() ? (
+                    <WeekAgenda
+                        weekStart={startDate}
+                        meals={meals || []}
+                        isLoading={isLoading}
+                        initialDate={initialDate}
+                        onMealClick={handleMealClick}
+                        onShiftWeek={(days) => { const d = new Date(startDate); d.setDate(d.getDate() + days); handleDateChange(d); }}
+                    />
                 ) : (
                     <TimelineDayView
                         initialDate={initialDate}

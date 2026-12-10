@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Container, Grid, Paper, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import FavoriteIcon from '@mui/icons-material/Favorite';
 import { isDemoMode } from '../../shared/demoMode';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -11,18 +12,25 @@ const gangLabels: Record<string, string> = { vorspeise: 'Vorspeise', hauptgang: 
 const gangOf = (meal: PlannedMeal) => meal.recipe?.tags.find((tag) => tag.startsWith('gang:'))?.slice(5) || 'hauptgang';
 
 function MealCard({ meal }: { meal: PlannedMeal }) {
+  const navigate = useNavigate();
+  const wish = (meal.recipe?.tags.find((tag) => tag.startsWith('wunsch:')) || '').slice(7);
   return (
-    <Card sx={{ height: '100%', borderLeft: '6px solid', borderColor: 'primary.main' }}>
-      <CardContent>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-          <Typography variant="h5" fontWeight={700}>{meal.recipe?.title}</Typography>
-          <Typography variant="h6" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}><AccessTimeIcon fontSize="small" /> {meal.meal_time}</Typography>
+    <Card onClick={() => navigate(`/meals/${meal.id}`)} sx={{ height: '100%', cursor: 'pointer', border: '1px solid #E6DFCF', boxShadow: '0 2px 10px rgba(42,58,51,.07)', borderLeft: '5px solid', borderLeftColor: 'secondary.main' }}>
+      <CardContent sx={{ '&:last-child': { pb: 2 }, p: 2 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5 }}>
+          <Typography sx={{ fontSize: { xs: 17, sm: 20 }, fontWeight: 700, lineHeight: 1.3, textWrap: 'balance' }}>{meal.recipe?.title}</Typography>
+          <Typography sx={{ whiteSpace: 'nowrap', fontWeight: 700, color: 'text.secondary', fontSize: 14, display: 'flex', alignItems: 'center', gap: 0.5, pt: 0.25 }}><AccessTimeIcon sx={{ fontSize: 16 }} />{meal.meal_time}</Typography>
         </Box>
-        <Typography variant="body1" color="text.secondary" sx={{ my: 1 }}>{meal.recipe?.description}</Typography>
-        <Typography variant="h6">{meal.recipe?.servings} Portionen</Typography>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>
-          {meal.recipe?.tags.filter((tag) => !tag.startsWith('gang:') && !tag.startsWith('spur:')).map((tag) => (
-            <Chip key={tag} label={tag} color={tag === 'vegan' ? 'success' : 'default'} />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, textWrap: 'pretty' }}>{meal.recipe?.description}</Typography>
+        {wish && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 1, color: '#7A2A2A' }}>
+            <FavoriteIcon sx={{ fontSize: 14, color: '#B23A3A' }} /><Typography variant="body2" sx={{ fontWeight: 600 }}>Wunsch: {wish}</Typography>
+          </Box>
+        )}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75, mt: 1.25 }}>
+          <Typography variant="body2" sx={{ fontWeight: 700, mr: 0.5 }}>{meal.recipe?.servings} Portionen</Typography>
+          {meal.recipe?.tags.filter((tag) => !tag.startsWith('gang:') && !tag.startsWith('spur:') && !tag.startsWith('wunsch:')).map((tag) => (
+            <Chip key={tag} size="small" label={tag} color={tag === 'vegan' ? 'success' : 'default'} />
           ))}
         </Box>
       </CardContent>
@@ -30,29 +38,39 @@ function MealCard({ meal }: { meal: PlannedMeal }) {
   );
 }
 
+const DAYS = [
+  { date: '2026-12-24', label: 'Heiligabend' },
+  { date: '2026-12-25', label: '1. Feiertag' },
+  { date: '2026-12-26', label: '2. Feiertag' },
+];
+
 export default function MenuScreen() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const date = params.get('date') || '2026-12-24';
+  const [params, setParams] = useSearchParams();
+  const date = params.get('date') || '2026-12-25';
   const query = useQuery({ queryKey: ['menu', date], queryFn: () => getPlannedMeals(date, date) });
-  const meals = query.data || [];
+  const meals = (query.data || []).filter((meal) => (meal.date || '').slice(0, 10) === date);
   const hasVeganTrack = meals.some((meal) => meal.recipe?.tags.includes('spur:vegan'));
   const people = meals.filter((meal) => gangOf(meal) === 'hauptgang').reduce((sum, meal) => sum + (meal.recipe?.servings || 0), 0);
-  const formattedDate = new Date(`${date}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+  const formattedDate = new Date(`${date}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 
   return (
-    <Container maxWidth="lg" sx={{ my: 4 }}><Paper elevation={3} sx={{ p: 4 }}>
+    <Container maxWidth="lg" sx={{ my: { xs: 1.5, sm: 4 } }}><Paper elevation={0} sx={{ p: { xs: 2, sm: 4 }, border: '1px solid #E6DFCF' }}>
       {!isDemoMode() && <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>}
-      <Typography variant="h3" component="h1" gutterBottom>Weihnachtsmenü, {formattedDate}, {people} Personen</Typography>
+      <Typography variant="h4" component="h1" sx={{ whiteSpace: 'nowrap' }}>Weihnachtsmenü</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, mb: 1.5 }}>{formattedDate} · {people} Personen</Typography>
+      <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
+        {DAYS.map((day) => <Chip key={day.date} label={day.label} onClick={() => setParams({ date: day.date })} color={day.date === date ? 'secondary' : 'default'} variant={day.date === date ? 'filled' : 'outlined'} sx={{ fontWeight: 700, color: day.date === date ? '#fff' : undefined }} />)}
+      </Box>
       {query.isLoading && <Box sx={{ textAlign: 'center', p: 8 }}><CircularProgress /></Box>}
       {query.error && <Alert severity="error">{(query.error as Error).message}</Alert>}
       {!query.isLoading && gangOrder.map((gang) => {
         const all = meals.filter((meal) => gangOf(meal) === gang && !meal.recipe?.tags.includes('spur:vegan'));
         const vegan = meals.filter((meal) => gangOf(meal) === gang && meal.recipe?.tags.includes('spur:vegan'));
         if (!all.length && !vegan.length) return null;
-        return <Box key={gang} sx={{ mt: 4 }}>
-          <Typography variant="h4" sx={{ mb: 2 }}>{gangLabels[gang]}</Typography>
-          <Grid container spacing={3}>
+        return <Box key={gang} sx={{ mt: 2.5 }}>
+          <Typography sx={{ mb: 1, fontSize: 12, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', color: 'secondary.dark' }}>{gangLabels[gang]}</Typography>
+          <Grid container spacing={2}>
             <Grid item xs={12} md={hasVeganTrack ? 6 : 12}>
               {hasVeganTrack && <Typography variant="h6" color="text.secondary" sx={{ mb: 1 }}>Für alle</Typography>}
               <Grid container spacing={2}>{all.map((meal) => <Grid item xs={12} key={meal.id}><MealCard meal={meal} /></Grid>)}</Grid>

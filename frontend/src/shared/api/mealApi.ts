@@ -11,6 +11,8 @@ export interface Recipe {
     cook_time_minutes?: number;
     difficulty?: string;
     tags: string[];
+    ingredients?: { name: string; amount: number; unit: string }[];
+    instructions?: { step: number; instruction: string; time_minutes?: number }[];
 }
 
 export interface MealAlternative {

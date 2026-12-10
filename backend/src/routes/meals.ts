@@ -317,6 +317,8 @@ router.get('/planned/:id', authenticateToken, async (req: AuthRequest, res) => {
                 cook_time_minutes: plannedMeal.mainDish.cookTimeMinutes,
                 difficulty: plannedMeal.mainDish.difficulty,
                 tags: plannedMeal.mainDish.tags,
+                ingredients: plannedMeal.mainDish.ingredients,
+                instructions: plannedMeal.mainDish.instructions,
             } : null,
             notes: null,
             mealAlternatives: plannedMeal.alternatives

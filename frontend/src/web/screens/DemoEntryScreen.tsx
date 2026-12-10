@@ -8,11 +8,11 @@ import { demoLogin } from '../../shared/api/demoApi';
 
 const destinations: Record<string, string> = {
   wishes: '/profile',
-  week: '/week-plan?date=2026-12-24',
-  menu: '/menu?date=2026-12-24',
+  week: '/week-plan?date=2026-12-25',
+  menu: '/menu?date=2026-12-25',
   shopping: '/shopping',
   pantry: '/pantry',
-  plan: '/kochplan?date=2026-12-24',
+  plan: '/kochplan?date=2026-12-25',
   dashboard: '/dashboard',
 };
 
@@ -32,7 +32,8 @@ export default function DemoEntryScreen() {
         queryClient.clear();
         if (view === 'recipe') {
           // bestehende Rezept-/Mahlzeitenansicht des Hauptgangs am 24.12.
-          getPlannedMeals('2026-12-24', '2026-12-24').then((meals) => {
+          getPlannedMeals('2026-12-25', '2026-12-25').then((all) => {
+            const meals = all.filter((meal) => (meal.date || '').slice(0, 10) === '2026-12-25');
             const main = meals.find((meal) => meal.recipe?.tags.includes('gang:hauptgang')) || meals[0];
             if (active) navigate(main ? `/meals/${main.id}` : destinations.dashboard, { replace: true });
           }).catch((reason: Error) => active && setError(reason.message || 'Rezept konnte nicht geladen werden'));

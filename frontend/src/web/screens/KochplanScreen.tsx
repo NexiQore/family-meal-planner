@@ -9,17 +9,16 @@ export default function KochplanScreen() {
   const navigate = useNavigate();
   const narrow = useMediaQuery('(max-width:599.95px)');
   const [params] = useSearchParams();
-  const date = params.get('date') || '2026-12-24';
+  const date = params.get('date') || '2026-12-25';
   const query = useQuery({ queryKey: ['kochplan', date], queryFn: () => getKochplan(date) });
   const plan = query.data;
   const recipes = plan
     ? Array.from(new Map(plan.steps.map((entry) => [entry.recipe, entry.color])).entries())
     : [];
-  return <Container maxWidth="lg" sx={{ my: narrow ? 1 : 4, px: narrow ? 1 : undefined }}><Paper elevation={3} sx={{ p: narrow ? 2 : 4 }}>
+  return <Container maxWidth="lg" sx={{ my: narrow ? 1.5 : 4 }}><Paper elevation={0} sx={{ p: narrow ? 2 : 4, border: '1px solid #E6DFCF' }}>
     {!narrow && !isDemoMode() && <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>}
-    <Typography variant={narrow ? 'subtitle1' : 'h3'} fontWeight={narrow ? 700 : undefined} component="h1" gutterBottom>
-      {plan ? `Zeitplan: Start ${plan.startAt}, Essen um ${plan.servedAt} (${plan.totalMinutes} Minuten)` : 'Kochplan'}
-    </Typography>
+    <Typography variant="h4" component="h1" sx={{ whiteSpace: 'nowrap' }}>{plan ? 'Zeitplan' : 'Kochplan'}</Typography>
+    {plan && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, mb: 1.5 }}>Start {plan.startAt} · Essen um {plan.servedAt} · {plan.totalMinutes} Minuten</Typography>}
     {recipes.length > 0 && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: narrow ? 1.5 : 3, rowGap: narrow ? 0.25 : 3, mb: narrow ? 1 : 3 }}>
       {recipes.map(([recipe, color]) => <Box key={recipe} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <Box sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />

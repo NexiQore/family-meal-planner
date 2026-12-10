@@ -107,7 +107,7 @@ export default function DashboardScreen() {
             </Card>
           </Grid>
           <Grid item xs={12} sm={6}>
-            <Card sx={{ cursor: 'pointer', '&:hover': { boxShadow: 6 } }} onClick={() => navigate('/menu?date=2026-12-24')}><CardContent>
+            <Card sx={{ cursor: 'pointer', '&:hover': { boxShadow: 6 } }} onClick={() => navigate('/menu?date=2026-12-25')}><CardContent>
               <RestaurantMenuIcon sx={{ fontSize: 40, color: 'primary.main', mb: 1 }} /><Typography variant="h6">Menü</Typography><Typography variant="body2" color="text.secondary">Das Weihnachtsmenü im Überblick</Typography>
             </CardContent></Card>
           </Grid>
@@ -117,7 +117,7 @@ export default function DashboardScreen() {
             </CardContent></Card>
           </Grid>
           <Grid item xs={12} sm={6}>
-            <Card sx={{ cursor: 'pointer', '&:hover': { boxShadow: 6 } }} onClick={() => navigate('/kochplan?date=2026-12-24')}><CardContent>
+            <Card sx={{ cursor: 'pointer', '&:hover': { boxShadow: 6 } }} onClick={() => navigate('/kochplan?date=2026-12-25')}><CardContent>
               <ScheduleIcon sx={{ fontSize: 40, color: 'primary.main', mb: 1 }} /><Typography variant="h6">Kochplan</Typography><Typography variant="body2" color="text.secondary">Alle Schritte zur richtigen Zeit</Typography>
             </CardContent></Card>
           </Grid>
