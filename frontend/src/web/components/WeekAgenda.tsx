@@ -24,23 +24,25 @@ interface Props {
     meals: PlannedMeal[];
     isLoading: boolean;
     initialDate: Date;
+    /** false: kein Tag markiert, bis er bewusst angetippt wird (Demo) */
+    preselect?: boolean;
     onMealClick: (meal: PlannedMeal) => void;
     onShiftWeek: (days: number) => void;
 }
 
-export default function WeekAgenda({ weekStart, meals, isLoading, initialDate, onMealClick, onShiftWeek }: Props) {
+export default function WeekAgenda({ weekStart, meals, isLoading, initialDate, preselect = true, onMealClick, onShiftWeek }: Props) {
     const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(weekStart); d.setDate(d.getDate() + i); return d; });
-    const [selected, setSelected] = useState(key(initialDate));
+    const [selected, setSelected] = useState<string | null>(preselect ? key(initialDate) : null);
     useEffect(() => {
-        if (!days.some((d) => key(d) === selected)) setSelected(key(days[0]));
+        if (selected !== null && !days.some((d) => key(d) === selected)) setSelected(key(days[0]));
     }, [weekStart]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const dayMeals = (k: string) => meals.filter((meal) => (meal.date || '').slice(0, 10) === k);
     const selectedDate = days.find((d) => key(d) === selected) || days[0];
-    const list = dayMeals(selected).slice().sort((a, b) => (a.meal_time || '').localeCompare(b.meal_time || ''));
-    const holiday = holidayOf(selectedDate);
+    const list = selected === null ? [] : dayMeals(selected).slice().sort((a, b) => (a.meal_time || '').localeCompare(b.meal_time || ''));
+    const holiday = selected === null ? undefined : holidayOf(selectedDate);
     const range = `${pad(days[0].getDate())}.${pad(days[0].getMonth() + 1)}. – ${pad(days[6].getDate())}.${pad(days[6].getMonth() + 1)}.`;
-    const longDate = selectedDate.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    const longDate = selected === null ? '' : selectedDate.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 
     return (
         <Box>
@@ -86,7 +88,7 @@ export default function WeekAgenda({ weekStart, meals, isLoading, initialDate, o
 
             {isLoading && <Box sx={{ textAlign: 'center', py: 4 }}><CircularProgress size={28} /></Box>}
             {!isLoading && list.length === 0 && (
-                <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>Für diesen Tag ist noch nichts geplant.</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>{selected === null ? 'Tag antippen, um den Plan zu sehen.' : 'Für diesen Tag ist noch nichts geplant.'}</Typography>
             )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
                 {list.map((meal) => {
