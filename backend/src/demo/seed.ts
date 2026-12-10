@@ -101,7 +101,9 @@ function christmasMenu(scenario: Scenario): { start: string; serve: string; coun
       step(1, 'Äpfel füllen', 20, 170), step(2, 'Bratäpfel backen', 40, 190),
     ], [ingredient('Äpfel', n(6), 'Stück'), ingredient('Marzipan', n(150), 'g'), ingredient('Mandeln', n(60), 'g'), ingredient('Vanilleeis', n(600), 'ml')]);
 
-  return { start: '15:00', serve: '19:00', countdown: false, recipes: [soup, duck, apple] };
+  const recipes = [soup, duck, apple];
+  if (scenario === 'a') for (const entry of recipes) entry.title = `${entry.title} (für 8)`;
+  return { start: '15:00', serve: '19:00', countdown: false, recipes };
 }
 
 type DayMeal = { time: string; gang: string; title: string; wish?: string };
