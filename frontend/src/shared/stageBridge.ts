@@ -1,5 +1,5 @@
 // Steuerung des Planners von der Bühne per postMessage (nur Demo, nur localhost).
-// Nachrichten: {t:'scroll', tag:'24.12.'|'25.12.'|'26.12.', dauer:ms} | {t:'scroll', to:'anfang'|'ende', dauer:ms}
+// Nachrichten: {t:'scroll', y:px, dauer:ms} | {t:'scroll', tag:'24.12.'|'25.12.'|'26.12.', dauer:ms} | {t:'scroll', to:'anfang'|'ende', dauer:ms}
 // Alle anderen Nachrichten werden als window-Event 'stage' (detail = Nachricht) weitergereicht.
 import { useEffect } from 'react';
 
@@ -26,7 +26,8 @@ export function useStageBridge() {
       if (d.t === 'scroll') {
         const dauer = Number(d.dauer ?? 0);
         const max = document.documentElement.scrollHeight - window.innerHeight;
-        if (d.tag) {
+        if (typeof d.y === 'number') stageScroll(Math.max(0, Math.min(max, d.y)), dauer);
+        else if (d.tag) {
           const el = document.querySelector(`[data-tag="${CSS.escape(String(d.tag))}"]`) as HTMLElement | null;
           if (el) stageScroll(Math.max(0, Math.min(max, el.getBoundingClientRect().top + window.scrollY - 8)), dauer);
         } else if (d.to === 'ende') stageScroll(max, dauer);
