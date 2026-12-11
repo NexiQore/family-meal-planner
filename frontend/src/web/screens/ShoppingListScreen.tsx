@@ -74,21 +74,28 @@ export default function ShoppingListScreen() {
   const done = items.filter((item) => item.checked);
   const stocked = (pantryQuery.data?.available || []).filter((item) => ['butter', 'mehl', 'kartoffeln'].includes(item.name.toLocaleLowerCase('de-DE')));
   const categories = [...new Set(open.map((item) => item.category || 'Sonstiges'))];
+  // Kategorien als sanfte Farbflächen im selben Fluss (kein Abschnittsumbruch); Farben aus dem Keynote-Farbraum, gedämpft
+  const tints: Record<string, [string, string, string]> = {
+    Gemüse: ['#E3F1E6', '#BFDCC6', '#2F6B4F'], Fleisch: ['#FBE6D6', '#F0C6A6', '#9A4F1D'], Milch: ['#DDF0F5', '#B3DCE8', '#1B6477'],
+    Dessert: ['#FBF0D2', '#EFD9A0', '#8A6410'], Trocken: ['#EFE9DA', '#D9CFB5', '#6B5C34'],
+  };
+  const tintCycle: [string, string, string][] = [['#E3F1E6', '#BFDCC6', '#2F6B4F'], ['#DDF0F5', '#B3DCE8', '#1B6477'], ['#FBE6D6', '#F0C6A6', '#9A4F1D'], ['#FBF0D2', '#EFD9A0', '#8A6410']];
+  const tintFor = (category: string) => tints[category] || tintCycle[Math.max(0, categories.indexOf(category)) % tintCycle.length];
   const tile = (item: (typeof items)[number], isDone: boolean) => {
     const out = leaving.includes(item.id);
-    return <Box key={item.id} data-item={item.id} onClick={() => !out && tap(item.id)} sx={{
-      cursor: 'pointer', textAlign: 'center', borderRadius: 3, p: 1, minHeight: 112, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      bgcolor: isDone ? '#F1EEE6' : '#FBF8F0', border: '1px solid #E6DFCF', opacity: isDone ? 0.55 : 1,
+    const [bg, rand, ink] = isDone ? ['#F1EEE6', '#E6DFCF', '#6B6B6B'] : tintFor(item.category || 'Sonstiges');
+    return <Box key={item.id} data-item={item.id} data-kategorie={item.category || 'Sonstiges'} onClick={() => !out && tap(item.id)} sx={{
+      cursor: 'pointer', borderRadius: 99, py: .5, pl: 1, pr: 1.25, minHeight: 40, display: 'inline-flex', alignItems: 'center', gap: .6, maxWidth: '100%',
+      bgcolor: bg, border: `1px solid ${rand}`, opacity: isDone ? 0.6 : 1,
       transition: 'transform .38s ease, opacity .38s ease', transform: out ? 'scale(0.2)' : 'none', ...(out ? { opacity: 0 } : {}),
-      '&:active': { transform: 'scale(.94)' },
+      '&:active': { transform: 'scale(.95)' },
     }}>
-      <Box sx={{ fontSize: 38, lineHeight: 1.1, filter: isDone ? 'grayscale(1)' : 'none' }}>{emojiFor(item.name, item.category)}</Box>
-      <Typography sx={{ fontWeight: 700, fontSize: 14, mt: 0.5, lineHeight: 1.15, textDecoration: isDone ? 'line-through' : 'none' }}>{item.name}</Typography>
-      <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{item.amount} {item.unit}</Typography>
-      {item.note && <Typography sx={{ fontSize: 11, fontStyle: 'italic', color: 'text.secondary' }}>{item.note}</Typography>}
+      <Box component="span" sx={{ fontSize: 20, lineHeight: 1, flex: '0 0 auto', filter: isDone ? 'grayscale(1)' : 'none' }}>{emojiFor(item.name, item.category)}</Box>
+      <Typography component="span" sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.15, color: '#1f2a24', textDecoration: isDone ? 'line-through' : 'none' }}>{item.name}</Typography>
+      <Typography component="span" sx={{ fontSize: 12, lineHeight: 1.15, color: ink, whiteSpace: 'nowrap' }}>{item.amount} {item.unit}{item.note ? ` · ${item.note}` : ''}</Typography>
     </Box>;
   };
-  const grid = { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, mt: 1.5 };
+  const flow = { display: 'flex', flexWrap: 'wrap', gap: .75, mt: 1.5, alignItems: 'center' };
 
   return <Container maxWidth="md" sx={{ my: { xs: 1.5, sm: 4 } }}><Paper elevation={0} sx={{ p: { xs: 1.5, sm: 4 }, border: '1px solid #E6DFCF' }}>
     {!isDemoMode() && <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate('/dashboard')} sx={{ mb: 3 }}>Zurück</Button>}
@@ -100,14 +107,17 @@ export default function ShoppingListScreen() {
       <Typography sx={{ fontSize: 11, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: '#2F6B4F' }}>Vorratsabgleich · bereits vorhanden</Typography>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: .6, mt: .8 }}>{stocked.map((item) => <Chip key={item.id} size="small" label={`✓ ${item.name} entfernt`} sx={{ bgcolor: '#fff' }} />)}</Box>
     </Box>}
-    {categories.map((category) => <Box key={category}>
-      <Typography sx={{ mt: 2, fontSize: 12, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: 'secondary.dark' }}>{category}</Typography>
-      <Box sx={grid}>{open.filter((item) => (item.category || 'Sonstiges') === category).map((item) => tile(item, false))}</Box>
-    </Box>)}
+    {categories.length > 0 && <Box sx={flow} data-testid="einkauf-fluss">
+      {categories.map((category) => {
+        const [, rand, ink] = tintFor(category);
+        return [<Box key={`k-${category}`} component="span" sx={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: ink, px: .75, py: .25, borderRadius: 1, border: `1px solid ${rand}`, bgcolor: 'transparent' }}>{category}</Box>,
+          ...open.filter((item) => (item.category || 'Sonstiges') === category).map((item) => tile(item, false))];
+      })}
+    </Box>}
     {!query.isLoading && !open.length && <Typography sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Alles gekauft 🎉</Typography>}
     {done.length > 0 && <>
       <Typography sx={{ mt: 3, fontSize: 12, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', color: 'secondary.dark' }}>Zuletzt gekauft</Typography>
-      <Box sx={grid}>{done.map((item) => tile(item, true))}</Box>
+      <Box sx={flow}>{done.map((item) => tile(item, true))}</Box>
     </>}
   </Paper></Container>;
 }
