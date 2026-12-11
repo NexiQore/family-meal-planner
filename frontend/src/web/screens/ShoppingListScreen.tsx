@@ -85,14 +85,19 @@ export default function ShoppingListScreen() {
     const out = leaving.includes(item.id);
     const [bg, rand, ink] = isDone ? ['#F1EEE6', '#E6DFCF', '#6B6B6B'] : tintFor(item.category || 'Sonstiges');
     return <Box key={item.id} data-item={item.id} data-kategorie={item.category || 'Sonstiges'} onClick={() => !out && tap(item.id)} sx={{
-      cursor: 'pointer', borderRadius: 99, py: .5, pl: 1, pr: 1.25, minHeight: 40, display: 'inline-flex', alignItems: 'center', gap: .6, maxWidth: '100%',
+      cursor: 'pointer', borderRadius: 99, py: .5, pl: 1, pr: 1.25, minHeight: 40, display: 'inline-flex', alignItems: 'center', gap: .8, maxWidth: '100%', boxSizing: 'border-box',
       bgcolor: bg, border: `1px solid ${rand}`, opacity: isDone ? 0.6 : 1,
       transition: 'transform .38s ease, opacity .38s ease', transform: out ? 'scale(0.2)' : 'none', ...(out ? { opacity: 0 } : {}),
       '&:active': { transform: 'scale(.95)' },
     }}>
       <Box component="span" sx={{ fontSize: 20, lineHeight: 1, flex: '0 0 auto', filter: isDone ? 'grayscale(1)' : 'none' }}>{emojiFor(item.name, item.category)}</Box>
-      <Typography component="span" sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.15, color: '#1f2a24', textDecoration: isDone ? 'line-through' : 'none' }}>{item.name}</Typography>
-      <Typography component="span" sx={{ fontSize: 12, lineHeight: 1.15, color: ink, whiteSpace: 'nowrap' }}>{item.amount} {item.unit}{item.note ? ` · ${item.note}` : ''}</Typography>
+      <Box component="span" sx={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', columnGap: .6, alignItems: 'baseline' }}>
+          <Typography component="span" sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.2, color: '#1f2a24', textDecoration: isDone ? 'line-through' : 'none' }}>{item.name}</Typography>
+          <Typography component="span" sx={{ fontSize: 12, lineHeight: 1.2, color: ink, whiteSpace: 'nowrap' }}>{item.amount} {item.unit}</Typography>
+        </Box>
+        {item.note && <Typography component="span" sx={{ fontSize: 11, lineHeight: 1.2, fontStyle: 'italic', color: ink }}>{item.note}</Typography>}
+      </Box>
     </Box>;
   };
   const flow = { display: 'flex', flexWrap: 'wrap', gap: .75, mt: 1.5, alignItems: 'center' };
