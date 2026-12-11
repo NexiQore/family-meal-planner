@@ -13,7 +13,8 @@
     "lint": "eslint src --ext .ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "demo:seed": "tsx src/demo/seed.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.7.1",
@@ -48,4 +49,3 @@
     "prisma": "^5.7.1"
   }
 }
-

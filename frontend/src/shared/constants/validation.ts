@@ -43,7 +43,7 @@ export const ALLERGY_LABELS: Record<Allergy, string> = {
     molluscs: '🐚 Weichtiere',
 };
 
-export const GOALS = ['light', 'high_protein', 'low_carb', 'quick', 'complex'] as const;
+export const GOALS = ['light', 'high_protein', 'low_carb', 'quick', 'complex', 'simple', 'exclusive', 'stars', 'down_to_earth'] as const;
 export type Goal = typeof GOALS[number];
 
 export const GOAL_LABELS: Record<Goal, string> = {
@@ -52,5 +52,9 @@ export const GOAL_LABELS: Record<Goal, string> = {
     low_carb: 'Low Carb',
     quick: 'Schnell',
     complex: 'Aufwändig',
+    simple: 'Einfach',
+    exclusive: 'Exklusiv',
+    stars: 'Sterne',
+    down_to_earth: 'Bodenständig',
 };
 

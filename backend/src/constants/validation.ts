@@ -26,6 +26,10 @@ export const GOALS = [
     'low_carb',
     'quick',
     'complex',
+    'simple',
+    'exclusive',
+    'stars',
+    'down_to_earth',
 ] as const;
 export type Goal = typeof GOALS[number];
 

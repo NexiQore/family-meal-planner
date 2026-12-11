@@ -8,6 +8,10 @@ import CssBaseline from '@mui/material/CssBaseline';
 import App from './web/App';
 import { theme } from './web/theme';
 import './index.css';
+import { isDemoMode } from './shared/demoMode';
+
+// Demo im iPhone-Rahmen der Bühne: Platz für die Dynamic Island
+if (isDemoMode() && window.matchMedia('(max-width: 600px)').matches) document.body.style.paddingTop = '28px';
 
 const queryClient = new QueryClient({
   defaultOptions: {

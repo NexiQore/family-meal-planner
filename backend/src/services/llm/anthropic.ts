@@ -10,7 +10,7 @@ try {
 import { LLMService, LLMMessage, LLMResponse, LLMChatOptions } from './types';
 
 export class AnthropicLLMService implements LLMService {
-  private client: Anthropic;
+  private client: any;
   private defaultModel: string;
 
   constructor() {
@@ -48,8 +48,8 @@ export class AnthropicLLMService implements LLMService {
       });
 
       const assistantMessage =
-        response.content.find((block) => block.type === 'text')?.type === 'text'
-          ? (response.content.find((block) => block.type === 'text') as any).text
+        response.content.find((block: any) => block.type === 'text')?.type === 'text'
+          ? (response.content.find((block: any) => block.type === 'text') as any).text
           : 'Keine Antwort erhalten.';
 
       return {
@@ -66,4 +66,3 @@ export class AnthropicLLMService implements LLMService {
     }
   }
 }
-

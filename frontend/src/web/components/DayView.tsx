@@ -1,6 +1,6 @@
 // Day View Component - Swipeable day-by-day meal view
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
     Box,
     Paper,
@@ -8,11 +8,9 @@ import {
     Chip,
     IconButton,
     CircularProgress,
-    SwipeableDrawer,
 } from '@mui/material';
 import ArrowBackIosIcon from '@mui/icons-material/ArrowBackIos';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { PlannedMeal } from '../../shared/api/mealApi';
 
 interface DayViewProps {
@@ -251,4 +249,3 @@ export default function DayView({ meals, isLoading, onMealClick, onDateChange }:
         </Box>
     );
 }
-

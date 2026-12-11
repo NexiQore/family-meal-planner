@@ -1,6 +1,6 @@
 // Authentication API client
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export interface RegisterRequest {
   email: string;
@@ -68,7 +68,7 @@ export async function login(data: LoginRequest): Promise<AuthResponse> {
 export async function getCurrentUser(): Promise<User> {
   const token = localStorage.getItem('token');
   if (!token) {
-    throw new Error('No token found');
+    throw new Error('Kein Anmeldeschlüssel gefunden');
   }
 
   const response = await fetch(`${API_BASE_URL}/auth/me`, {
@@ -80,7 +80,7 @@ export async function getCurrentUser(): Promise<User> {
   if (!response.ok) {
     if (response.status === 401) {
       localStorage.removeItem('token');
-      throw new Error('Token expired');
+      throw new Error('Die Anmeldung ist abgelaufen');
     }
     const error = await response.json();
     throw new Error(error.error?.message || 'Fehler beim Laden des Benutzers');
@@ -88,4 +88,3 @@ export async function getCurrentUser(): Promise<User> {
 
   return response.json();
 }
-

@@ -1,7 +1,8 @@
 // Week Plan Screen - Meal Planning Calendar View
 
-import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { isDemoMode } from '../../shared/demoMode';
+import { useState, useCallback } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Container,
     Paper,
@@ -9,21 +10,27 @@ import {
     Box,
     Button,
     Alert,
-    CircularProgress,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import AddIcon from '@mui/icons-material/Add';
 import { usePlannedMeals } from '../../shared/hooks/useMeals';
-import WeekCalendar from '../components/WeekCalendar';
-import DayView from '../components/DayView';
 import TimelineDayView from '../components/TimelineDayView';
+import WeekAgenda from '../components/WeekAgenda';
 import { PlannedMeal } from '../../shared/api/mealApi';
+
+const toLocalDateString = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 export default function WeekPlanScreen() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const requestedDate = searchParams.get('date');
+    const initialDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate || '')
+        ? new Date(`${requestedDate}T12:00:00`)
+        : new Date();
     const [startDate, setStartDate] = useState<Date>(() => {
-        const today = new Date();
+        const today = new Date(initialDate);
         const dayOfWeek = today.getDay();
         const diff = today.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
         const monday = new Date(today.setDate(diff));
@@ -37,15 +44,10 @@ export default function WeekPlanScreen() {
         return end;
     });
 
-    const startDateStr = startDate.toISOString().split('T')[0];
-    const endDateStr = endDate.toISOString().split('T')[0];
+    const startDateStr = toLocalDateString(startDate);
+    const endDateStr = toLocalDateString(endDate);
 
     const { data: meals, isLoading, error } = usePlannedMeals(startDateStr, endDateStr);
-
-    const handleWeekDateChange = useCallback((newStart: Date, newEnd: Date) => {
-        setStartDate(newStart);
-        setEndDate(newEnd);
-    }, []);
 
     const handleMealClick = (meal: PlannedMeal) => {
         if (meal.recipe?.id) {
@@ -75,28 +77,28 @@ export default function WeekPlanScreen() {
     };
 
     return (
-        <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-            <Paper elevation={3} sx={{ p: 4 }}>
+        <Container maxWidth="lg" sx={{ mt: { xs: 1.5, sm: 4 }, mb: 3 }}>
+            <Paper elevation={isDemoMode() ? 0 : 3} sx={{ p: { xs: 2, sm: 4 }, ...(isDemoMode() ? { border: '1px solid #E6DFCF' } : {}) }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Button
+                        {!isDemoMode() && (<Button
                             variant="outlined"
                             startIcon={<ArrowBackIcon />}
                             onClick={() => navigate('/dashboard')}
                         >
                             Zurück
-                        </Button>
-                        <Typography variant="h4" component="h1">
+                        </Button>)}
+                        <Typography variant="h4" component="h1" sx={{ whiteSpace: 'nowrap' }}>
                             Wochenplan
                         </Typography>
                     </Box>
-                    <Button
+                    {!isDemoMode() && (<Button
                         variant="contained"
                         startIcon={<RefreshIcon />}
                         onClick={handleGeneratePlan}
                     >
                         Plan generieren
-                    </Button>
+                    </Button>)}
                 </Box>
 
                 {error && (
@@ -122,8 +124,19 @@ export default function WeekPlanScreen() {
                             Ersten Plan erstellen
                         </Button>
                     </Box>
+                ) : isDemoMode() ? (
+                    <WeekAgenda
+                        weekStart={startDate}
+                        meals={meals || []}
+                        isLoading={isLoading}
+                        initialDate={initialDate}
+                        preselect={!!requestedDate}
+                        onMealClick={handleMealClick}
+                        onShiftWeek={(days) => { const d = new Date(startDate); d.setDate(d.getDate() + days); handleDateChange(d); }}
+                    />
                 ) : (
                     <TimelineDayView
+                        initialDate={initialDate}
                         meals={meals || []}
                         isLoading={isLoading}
                         onMealClick={handleMealClick}
@@ -141,4 +154,3 @@ export default function WeekPlanScreen() {
         </Container>
     );
 }
-

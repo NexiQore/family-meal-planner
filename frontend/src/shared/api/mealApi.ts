@@ -1,6 +1,6 @@
 // Meal Planning API client
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export interface Recipe {
     id: string;
@@ -11,6 +11,8 @@ export interface Recipe {
     cook_time_minutes?: number;
     difficulty?: string;
     tags: string[];
+    ingredients?: { name: string; amount: number; unit: string }[];
+    instructions?: { step: number; instruction: string; time_minutes?: number }[];
 }
 
 export interface MealAlternative {
@@ -52,7 +54,7 @@ export interface UpdatePlannedMealRequest {
 function getAuthHeaders() {
     const token = localStorage.getItem('token');
     if (!token) {
-        throw new Error('No token found');
+        throw new Error('Kein Anmeldeschlüssel gefunden');
     }
     return {
         'Authorization': `Bearer ${token}`,
@@ -71,7 +73,7 @@ export async function getPlannedMeals(startDate: string, endDate: string): Promi
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Laden der geplanten Mahlzeiten');
@@ -88,7 +90,7 @@ export async function getPlannedMeal(mealId: string): Promise<PlannedMeal> {
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Laden der geplanten Mahlzeit');
@@ -107,7 +109,7 @@ export async function createPlannedMeal(data: CreatePlannedMealRequest): Promise
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Erstellen der geplanten Mahlzeit');
@@ -126,7 +128,7 @@ export async function updatePlannedMeal(mealId: string, data: UpdatePlannedMealR
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Aktualisieren der geplanten Mahlzeit');
@@ -144,10 +146,9 @@ export async function deletePlannedMeal(mealId: string): Promise<void> {
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Löschen der geplanten Mahlzeit');
     }
 }
-

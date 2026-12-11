@@ -1,6 +1,6 @@
 // Chat API client
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export interface ChatThread {
     id: string;
@@ -33,7 +33,7 @@ export interface SendMessageResponse {
 function getAuthHeaders() {
     const token = localStorage.getItem('token');
     if (!token) {
-        throw new Error('No token found');
+        throw new Error('Kein Anmeldeschlüssel gefunden');
     }
     return {
         'Authorization': `Bearer ${token}`,
@@ -49,7 +49,7 @@ export async function getChatThreads(): Promise<ChatThread[]> {
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Laden der Chats');
@@ -68,7 +68,7 @@ export async function createChatThread(data: CreateThreadRequest): Promise<ChatT
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Erstellen des Chats');
@@ -85,7 +85,7 @@ export async function getChatThread(threadId: string): Promise<ChatThread> {
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Laden des Chats');
@@ -105,7 +105,7 @@ export async function getChatMessages(threadId: string, limit = 50, offset = 0):
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Laden der Nachrichten');
@@ -122,7 +122,7 @@ export async function getLatestMessages(threadId: string): Promise<ChatMessage[]
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Laden der Nachrichten');
@@ -141,7 +141,7 @@ export async function sendMessage(threadId: string, message: string): Promise<Se
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Senden der Nachricht');
@@ -159,10 +159,9 @@ export async function deleteChatThread(threadId: string): Promise<void> {
     if (!response.ok) {
         if (response.status === 401) {
             localStorage.removeItem('token');
-            throw new Error('Token expired');
+            throw new Error('Die Anmeldung ist abgelaufen');
         }
         const error = await response.json();
         throw new Error(error.error?.message || 'Fehler beim Löschen des Chats');
     }
 }
-

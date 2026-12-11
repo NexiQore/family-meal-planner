@@ -9,8 +9,6 @@ import {
     sendMessage,
     deleteChatThread,
     CreateThreadRequest,
-    ChatThread,
-    ChatMessage,
 } from '../api/chatApi';
 
 export function useChatThreads() {
@@ -35,6 +33,7 @@ export function useCreateChatThread() {
 export function useChatMessages(threadId: string, enabled = true) {
     return useInfiniteQuery({
         queryKey: ['chat-messages', threadId],
+        initialPageParam: 0,
         queryFn: async ({ pageParam = 0 }) => {
             const messages = await getChatMessages(threadId, 50, pageParam);
             return messages;
@@ -63,7 +62,7 @@ export function useSendMessage() {
     return useMutation({
         mutationFn: ({ threadId, message }: { threadId: string; message: string }) =>
             sendMessage(threadId, message),
-        onSuccess: (data, variables) => {
+        onSuccess: (_data, variables) => {
             // Invalidate messages to refetch
             queryClient.invalidateQueries({ queryKey: ['chat-messages', variables.threadId] });
             queryClient.invalidateQueries({ queryKey: ['chat-messages-latest', variables.threadId] });
@@ -82,4 +81,3 @@ export function useDeleteChatThread() {
         },
     });
 }
-

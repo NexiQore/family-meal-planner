@@ -1,5 +1,6 @@
 // Chat Screen - Planning Chat
 
+import { isDemoMode } from '../../shared/demoMode';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -9,8 +10,6 @@ import {
     Box,
     Button,
     List,
-    ListItem,
-    ListItemText,
     IconButton,
     Dialog,
     DialogTitle,
@@ -94,13 +93,13 @@ export default function ChatScreen() {
             <Paper elevation={3} sx={{ p: 4 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Button
+                        {!isDemoMode() && (<Button
                             variant="outlined"
                             startIcon={<ArrowBackIcon />}
                             onClick={() => navigate('/dashboard')}
                         >
                             Zurück
-                        </Button>
+                        </Button>)}
                         <Typography variant="h4" component="h1">
                             Planungs-Chat
                         </Typography>
@@ -188,9 +187,9 @@ export default function ChatScreen() {
                     // Chat View
                     <Box>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                            <Button variant="outlined" onClick={() => setSelectedThreadId(null)}>
+                            {!isDemoMode() && (<Button variant="outlined" onClick={() => setSelectedThreadId(null)}>
                                 Zurück zur Liste
-                            </Button>
+                            </Button>)}
                             <Typography variant="h6">
                                 {threads?.find((t) => t.id === selectedThreadId)?.title || 'Chat'}
                             </Typography>
@@ -256,4 +255,3 @@ export default function ChatScreen() {
         </Container>
     );
 }
-
