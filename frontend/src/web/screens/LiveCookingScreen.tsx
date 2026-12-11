@@ -20,13 +20,18 @@ const RISOTTO_MESSAGES: Message[] = [
   { from: 'ELLA', text: 'Ja. Ich habe Dir den Feldsalat als nächsten parallelen Arbeitsschritt eingeblendet.' },
 ];
 
+// Tempo der Handy-Animation zentral (Keynote 11.12.: Gesamtdauer halbiert, vorher 1,6/7,0/13,5/20,0 s)
+const MESSAGE_DELAYS_MS = [800, 3300, 6200, 9100];
+const FADE_MS = 300;
+const EASE = 'cubic-bezier(.22,.61,.36,1)';
+
 export default function LiveCookingScreen() {
   const scenario = getDemoScenario();
   const isReplacement = scenario === 'c';
   const messages = isReplacement ? RISOTTO_MESSAGES : DUCK_MESSAGES;
   const [visible, setVisible] = useState(0);
   useEffect(() => {
-    const delays = [1600, 7000, 13500, 20000].map((delay, index) => window.setTimeout(() => setVisible(index + 1), delay));
+    const delays = MESSAGE_DELAYS_MS.map((delay, index) => window.setTimeout(() => setVisible(index + 1), delay));
     return () => delays.forEach(window.clearTimeout);
   }, [scenario]);
   const heatAdjusted = visible >= 2;
@@ -55,14 +60,14 @@ export default function LiveCookingScreen() {
           <Typography sx={{ fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', color: '#756B5D', fontWeight: 800 }}>Aktueller Arbeitsschritt</Typography>
           <Typography sx={{ mt: .45, fontSize: 13.5, fontWeight: 700, lineHeight: 1.35 }}>{current}</Typography>
           <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: .6 }}>
-            <Box sx={{ display: 'flex', gap: .8, alignItems: 'center', color: heatAdjusted ? '#8E3B46' : '#756B5D', transition: 'all .5s', fontWeight: heatAdjusted ? 800 : 600 }}><LocalFireDepartmentIcon sx={{ fontSize: 18 }} /><Typography sx={{ fontSize: 12.5 }}>{heatAdjusted ? 'Hitze reduziert · Garzustand prüfen' : 'Langsam erhitzen'}</Typography></Box>
-            <Box sx={{ display: 'flex', gap: .8, alignItems: 'center', color: '#2F6B4F', opacity: parallel ? 1 : 0, transform: parallel ? 'translateY(0)' : 'translateY(8px)', transition: 'all .6s', fontWeight: 800 }}><CallSplitIcon sx={{ fontSize: 18 }} /><Typography sx={{ fontSize: 12.5 }}>Parallel: {isReplacement ? 'Feldsalat vorbereiten' : 'Soße vorbereiten'}</Typography></Box>
+            <Box sx={{ display: 'flex', gap: .8, alignItems: 'center', color: heatAdjusted ? '#8E3B46' : '#756B5D', transition: `all ${FADE_MS}ms ${EASE}`, fontWeight: heatAdjusted ? 800 : 600 }}><LocalFireDepartmentIcon sx={{ fontSize: 18 }} /><Typography sx={{ fontSize: 12.5 }}>{heatAdjusted ? 'Hitze reduziert · Garzustand prüfen' : 'Langsam erhitzen'}</Typography></Box>
+            <Box sx={{ display: 'flex', gap: .8, alignItems: 'center', color: '#2F6B4F', opacity: parallel ? 1 : 0, transform: parallel ? 'translateY(0)' : 'translateY(8px)', transition: `all ${FADE_MS}ms ${EASE}`, fontWeight: 800 }}><CallSplitIcon sx={{ fontSize: 18 }} /><Typography sx={{ fontSize: 12.5 }}>Parallel: {isReplacement ? 'Feldsalat vorbereiten' : 'Soße vorbereiten'}</Typography></Box>
           </Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: '22px 1fr', gap: .6, mt: .8, pt: .7, borderTop: '1px solid #EFE9DA', color: 'text.secondary' }}><Typography sx={{ fontSize: 11, fontWeight: 800 }}>4</Typography><Typography sx={{ fontSize: 11 }}>{isReplacement ? 'Parmesan und Pilze unterheben' : 'Entenbrust ruhen lassen und Garzustand prüfen'}</Typography></Box>
         </Box>
         <Typography sx={{ mt: 1.3, mb: .7, fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', color: '#756B5D', fontWeight: 800 }}>Live-Dialog mit ELLA</Typography>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: .75 }}>
-          {messages.slice(0, visible).map((message, index) => <Box key={`${message.from}-${index}`} sx={{ display: 'flex', flexDirection: message.from === 'Martin' ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: .65, animation: 'messageIn .45s ease both', '@keyframes messageIn': { from: { opacity: 0, transform: 'translateY(8px)' }, to: { opacity: 1, transform: 'translateY(0)' } } }}>
+          {messages.slice(0, visible).map((message, index) => <Box key={`${message.from}-${index}`} sx={{ display: 'flex', flexDirection: message.from === 'Martin' ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: .65, animation: `messageIn ${FADE_MS}ms ${EASE} both`, '@keyframes messageIn': { from: { opacity: 0, transform: 'translateY(8px)' }, to: { opacity: 1, transform: 'translateY(0)' } } }}>
             <Avatar sx={{ width: 25, height: 25, fontSize: 10, bgcolor: message.from === 'ELLA' ? '#2F6B4F' : '#657DA0', fontWeight: 800 }}>{message.from === 'ELLA' ? 'E' : 'M'}</Avatar>
             <Box sx={{ maxWidth: '82%', px: 1.15, py: .75, borderRadius: message.from === 'Martin' ? '14px 14px 3px 14px' : '14px 14px 14px 3px', bgcolor: message.from === 'Martin' ? '#E8EEF6' : '#fff', border: '1px solid #E6DFCF' }}><Typography sx={{ fontSize: 10, fontWeight: 800, color: message.from === 'ELLA' ? '#2F6B4F' : '#657DA0' }}>{message.from}</Typography><Typography sx={{ fontSize: 11.5, lineHeight: 1.3 }}>{message.text}</Typography></Box>
           </Box>)}
